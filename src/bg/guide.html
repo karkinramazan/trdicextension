@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="css/tabmenu.css">
+    <link rel="stylesheet" href="css/guide.css">
+    <title>Çevrimiçi Sözlük Yardımcısı Kullanım Kılavuzu</title>
+</head>
+
+<body>
+    <div class="container">
+        <div class="tabmenus">
+            <a href="#" data-contentid="tab-1" class="tabmenu active">Türkçe</a>
+            <a href="#" data-contentid="tab-2" class="tabmenu">English</a>
+        </div>
+
+        <div id="tab-1" class="tabcontent">
+            <h3>Çevrimiçi Sözlük Yardımcısı - Kullanım Kılavuzu</h3>
+            <p>Eklentiyi yüklediğiniz için teşekkürler. Aşağıda kısa kullanım bilgilerini bulabilirsiniz.</p>
+            <ol>
+                <li>Herhangi bir web sayfasını açın ve fare imlecini aramak istediğiniz kelimenin üzerine getirin.</li>
+                <li>Kelimeyi veya ifadeyi seçmek için fareyle sürükleyin ya da çift tıklayın. Metin bir bağlantı (link) ise kelimeyi otomatik seçmek için <b>Otomatik Seçim Tuşuna</b> basabilirsiniz.</li>
+                <li>Seçimden sonra kelimenin anlamını gösteren bir açılır pencere görünecektir.</li>
+                <li><img src="../img/icon16.png" alt> simgesine sol tıklayarak eklentiyi hızlıca <b>Etkinleştirebilir/Devre Dışı Bırakabilir</b>, <b>Otomatik Seçim Tuşunu</b> seçebilir veya aktif sözlüğü değiştirebilirsiniz.</li>
+                <li><img src="../img/icon16.png" alt> simgesine sağ tıklayıp <b>"Seçenekler"</b> öğesini seçerek ayrıntılı ayarlar sayfasını açabilirsiniz.</li>
+            </ol>
+            <p>Kullanılabilir sözlükler ve açma/kapama anahtarları seçenekler sayfasındaki <b>Betik Seçenekleri</b> sekmesinde yer alır:</p>
+            <ol>
+                <li>İngilizce ↔ Türkçe: Google Sözlük (<code>entr_Google</code>), Çevrimdışı Yerleşik Sözlük (<code>builtin_entr_Local</code>), Wiktionary (<code>entr_Wiktionary</code>), MyMemory (<code>entr_MyMemory</code>)</li>
+                <li>İngilizce → İngilizce: Collins (<code>enen_Collins</code>), Urban Dictionary (<code>enen_UrbanDict</code>)</li>
+                <li>Genel Not Alma: <code>general_Makenotes</code></li>
+            </ol>
+        </div>
+
+        <div id="tab-2" class="tabcontent" style="display:none">
+            <h3>Online Dictionary Helper Guide</h3>
+            <p>Thanks for installing. Here is a brief introduction to using the extension.</p>
+            <ol>
+                <li>Open any web page and move the mouse cursor to the word you want to look up.</li>
+                <li>Click-drag or double-click to select a word or phrase, or press the <b>AutoSel. Hotkey</b> to automatically select a word inside a link.</li>
+                <li>A popup window will appear displaying the translation, pronunciation, and example sentences.</li>
+                <li>Left-click the <img src="../img/icon16.png" alt> icon to quickly <b>Enable/Disable</b> the extension, choose a <b>Hotkey</b>, or switch the active dictionary.</li>
+                <li>Right-click the <img src="../img/icon16.png" alt> icon and select <b>"Options"</b> to open the full settings page.</li>
+            </ol>
+            <p>Available dictionaries and toggles live on the <b>Scripts Options</b> tab of the options page:</p>
+            <ol>
+                <li>English ↔ Turkish: <code>entr_Google</code>, <code>builtin_entr_Local</code>, <code>entr_Wiktionary</code>, <code>entr_MyMemory</code></li>
+                <li>English → English: <code>enen_Collins</code>, <code>enen_UrbanDict</code></li>
+                <li>General Notes: <code>general_Makenotes</code></li>
+            </ol>
+        </div>
+
+    </div>
+    <script src="js/tabmenu.js"></script>
+</body>
+
+</html>

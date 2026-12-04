@@ -1,0 +1,89 @@
+{
+    "appName": { "message": "Çevrimiçi Sözlük Yardımcısı" },
+    "appDesc": { "message": "Çevrimiçi sözlük içeriklerini gösteren bir çeviri penceresi aracı (Anki destekli)" },
+    "optTitle": { "message": "Çevrimiçi Sözlük Yardımcısı" },
+
+    "tabExtensionTitle": { "message": "Uzantı Seçenekleri" },
+    "tabServicesTitle": { "message": "Hizmet Seçenekleri" },
+    "tabScriptsTitle": { "message": "Betik Seçenekleri" },
+
+    "grpGeneral": { "message": "Genel Seçenekler" },
+    "grpDictionary": { "message": "Sözlük Seçenekleri" },
+    "grpAnki": { "message": "AnkiConnect Seçenekleri" },
+    "grpSysScripts": { "message": "Sistem Betikleri" },
+    "grpUdfScripts": { "message": "Kullanıcı Tanımlı Betikler" },
+
+    "lblEnabled": { "message": "Etkin" },
+    "lblMouseselection": { "message": "Fare Seçimi" },
+    "lblHotkey": { "message": "Otomatik Seçim Tuşu" },
+    "lblCurrentDict": { "message": "Seçili Sözlük" },
+    "lblLingualType": { "message": "Tek/Çift Dilli" },
+    "selMonolingual": { "message": "Tek Dilli" },
+    "selBilingual": { "message": "Çift Dilli" },
+    "lblMaxContext": { "message": "Maks. Bağlam#" },
+    "lblMaxExample": { "message": "Maks. Örnek#" },
+    "lblAudioPref": { "message": "Ses Tercihi" },
+    "lblAudioPref0": { "message": "#0(UK)" },
+    "lblAudioPref1": { "message": "#1(US)" },
+
+
+    "lblServices": { "message": "Veri Aktarımı" },
+    "lblAnkiconnecturl": { "message": "Bağlantı URL'si" },
+    "lblConnect": { "message": "Bağlan" },
+
+    "msgConnecting": { "message": "Bağlanıyor..." },
+    "msgFailed": { "message": "Bağlı Değil" },
+    "msgSaveFailed": { "message": "Ayarlar kaydedilemedi. Lütfen tekrar deneyin." },
+    "msgSuccess": {
+        "message": "Bağlandı:$INFORMATION$",
+        "placeholders": { "information": { "content": "$1" } }
+    },
+
+    "lblTags": { "message": "Not Etiketleri" },
+    "lblAllowDuplicate": { "message": "Tekrara İzin Ver" },
+    "selNotAllowed": { "message": "İzin Verilmiyor" },
+    "selAllowed": { "message": "İzin Veriliyor" },
+
+    "lblDeckname": { "message": "Deste Adı" },
+    "lblTypename": { "message": "Kart Türü" },
+    "lblExpression": { "message": "İfade" },
+    "lblReading": { "message": "Okunuş" },
+    "lblExtrainfo": { "message": "Ek Bilgi" },
+    "lblDefinition": { "message": "Tanım" },
+    "lblDefinitions": { "message": "Tanımlar" },
+    "lblSentence": { "message": "Cümle" },
+    "lblUrl": { "message": "URL" },
+    "lblAudio": { "message": "Ses" },
+
+    "lblUdfScripts": { "message": "Betik Adı" },
+    "lblSysScripts": { "message": "Betik Adı" },
+
+    "lstOnoff": { "message": "Açık/Kapalı" },
+    "lstCloud": { "message": "Bulut" },
+    "lstName": { "message": "Ad" },
+    "lstDescription": { "message": "Açıklama" },
+
+    "btnSaveLoad": { "message": "Betikleri Yükle" },
+    "btnSaveClose": { "message": "Kaydet ve Kapat" },
+    "btnClose": { "message": "Kapat" },
+
+    "baTitle": { "message": "Hızlı seçenekler" },
+    "baEnabled": { "message": "Etkin" },
+    "baMouseselection": { "message": "Fare" },
+    "baHotkey": { "message": "Oto. Seçim" },
+    "baCurrentDict": { "message": "Sözlük" },
+    "baDeckname": { "message": "Deste" },
+    "baTags": { "message": "Etiketler" },
+
+    "general_Makenotes": { "message": "Genel amaçlı not alma" },
+    "builtin_entr_Local": { "message": "Çevrimdışı EN->TR Sözlük (Yerleşik)" },
+    "entr_Google": { "message": "Google İngilizce->Türkçe Sözlük" },
+    "entr_Wiktionary": { "message": "Wiktionary İngilizce->Türkçe Sözlük" },
+    "entr_MyMemory": { "message": "MyMemory İngilizce->Türkçe Sözlük" },
+    "entr_Cambridge": { "message": "Cambridge İngilizce->Türkçe Sözlük" },
+    "entr_Tureng": { "message": "Tureng İngilizce<->Türkçe Sözlük" },
+    "enen_Collins": { "message": "Collins EN->EN Sözlük" },
+    "enen_UrbanDict": { "message": "Urban EN->EN Sözlük" },
+
+    "labelAlignment": { "message": "initial" }
+}

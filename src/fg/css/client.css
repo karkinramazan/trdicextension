@@ -1,0 +1,14 @@
+iframe#odh-popup {
+    all: initial;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+    height: 360px;
+    position: fixed;
+    resize: both;
+    visibility: hidden;
+    width: 450px;
+    z-index: 2147483647;
+    overflow: hidden;
+}
