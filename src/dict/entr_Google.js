@@ -191,13 +191,26 @@ class entr_Google {
                 }
             }
         }
+
+        const extraPairs = [];
+        if (builtinData && Array.isArray(builtinData.e)) {
+            for (const pair of builtinData.e) {
+                if (extraPairs.length + apiExampleCount >= limit) break;
+                if (pair && pair[0] && !extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
+                    extraPairs.push(pair);
+                }
+            }
+        }
+
         const extraTrExamples = [];
-        if (hasTrExamples) {
+        if (hasTrExamples && extraPairs.length + apiExampleCount < limit) {
             for (const ex of trData.examples) {
-                if (sentencesToTranslate.length >= limit) break;
-                if (!sentencesToTranslate.includes(ex)) {
-                    sentencesToTranslate.push(ex);
-                    extraTrExamples.push(ex);
+                if (extraPairs.length + extraTrExamples.length + apiExampleCount >= limit) break;
+                const cleanEx = typeof ex === 'string' ? ex.trim() : '';
+                if (cleanEx.length < 20 || cleanEx.split(/\s+/).length < 4 || !/[.!?]$/.test(cleanEx)) continue;
+                if (!sentencesToTranslate.includes(cleanEx) && !extraPairs.some(p => p[0] === cleanEx)) {
+                    sentencesToTranslate.push(cleanEx);
+                    extraTrExamples.push(cleanEx);
                 }
             }
         }
@@ -221,17 +234,8 @@ class entr_Google {
             definitions.push(html);
         }
 
-        const extraPairs = [];
         for (const ex of extraTrExamples) {
             extraPairs.push([ex, translatedMap.get(ex) || '']);
-        }
-        if (builtinData && Array.isArray(builtinData.e)) {
-            for (const pair of builtinData.e) {
-                if (extraPairs.length + apiExampleCount >= limit) break;
-                if (pair && pair[0] && !extraPairs.some(p => p[0] === pair[0])) {
-                    extraPairs.push(pair);
-                }
-            }
         }
 
         if (extraPairs.length > 0) {

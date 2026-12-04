@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isQualityPair, scorePair, normKey } from './example-quality.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -8,6 +9,7 @@ const outDir = path.join(projectRoot, 'src', 'bg', 'data', 'entr');
 const corporaDir = '/tmp/odh-dict-src/corpora';
 
 const pairs = [
+    ['Tatoeba.en-tr.en', 'Tatoeba.en-tr.tr'],
     ['TED2020.en-tr.en', 'TED2020.en-tr.tr'],
     ['GlobalVoices.en-tr.en', 'GlobalVoices.en-tr.tr'],
     ['QED.en-tr.en', 'QED.en-tr.tr']
@@ -49,10 +51,7 @@ for (const [enName, trName] of pairs) {
     for (let i = 0; i < count; i++) {
         const en = enLines[i].trim();
         const tr = trLines[i].trim();
-        if (en.length < 18 || en.length > 95) continue;
-        if (tr.length < 10 || tr.length > 130) continue;
-        if (!/^[A-Z].*[.!?]$/.test(en)) continue;
-        if (en.includes('http') || en.includes('www.') || tr.includes('http')) continue;
+        if (!isQualityPair(en, tr)) continue;
 
         const tokens = en.toLowerCase().match(/[a-z]{2,}/g);
         if (!tokens) continue;
@@ -60,11 +59,31 @@ for (const [enName, trName] of pairs) {
         const uniqueTokens = new Set(tokens);
         for (const token of uniqueTokens) {
             const entry = dict.get(token);
-            if (!entry || entry.e.length >= 3) continue;
-            if (!entry.e.some(p => p[0] === en)) {
-                entry.e.push([en, tr]);
+            if (!entry) continue;
+            if (!isQualityPair(en, tr, token)) continue;
+            const key = normKey(en);
+            if (entry.e.some(p => normKey(p[0]) === key)) continue;
+            const candidate = [en, tr];
+            if (entry.e.length < 3) {
+                entry.e.push(candidate);
                 corpusAdded++;
                 addedLinks++;
+            } else {
+                const candidateScore = scorePair(en, tr, token);
+                let worstIdx = -1;
+                let worstScore = candidateScore;
+                for (let j = 0; j < entry.e.length; j++) {
+                    const s = scorePair(entry.e[j][0], entry.e[j][1], token);
+                    if (s < worstScore) {
+                        worstScore = s;
+                        worstIdx = j;
+                    }
+                }
+                if (worstIdx !== -1) {
+                    entry.e[worstIdx] = candidate;
+                    corpusAdded++;
+                    addedLinks++;
+                }
             }
         }
     }
