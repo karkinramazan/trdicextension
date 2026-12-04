@@ -82,17 +82,12 @@ function readinessWorker({ options, loadOptions, deferData = false, stubScripts 
 }
 
 test('the constructor loads options and applies worker-local state without any message', async () => {
-    const options = { services: 'ankiconnect', enabled: true, sysscripts: '', udfscripts: '' };
+    const options = { enabled: true, sysscripts: '' };
     const fixture = readinessWorker({ options });
 
     await fixture.worker.optionsReady;
 
     assert.deepEqual(fixture.worker.options, options);
-    assert.equal(fixture.worker.target, fixture.worker.ankiconnect);
-    // NOTE: loading a classic script also runs its module tail, which constructs a
-    // second worker in the same realm — so the property is asserted per worker.
-    const own = fixture.connections.filter(entry => entry.worker === fixture.worker.ankiconnect);
-    assert.equal(own.length, 1, 'initConnection runs once, at construction');
     assert.deepEqual(fixture.messages, [], 'readiness needs no bridge message');
     assert.deepEqual(fixture.diagnostics, []);
 });
@@ -112,34 +107,6 @@ test('a failed constructor load is logged, leaves options null, and never reject
     assert.deepEqual(unexpected, [], 'every diagnostic is the classified load failure');
     assert.ok(fixture.diagnostics.length > 0, 'the failure is logged, not swallowed');
     assert.equal(fixture.worker.options, null);
-    assert.equal(fixture.worker.target, null);
-
-    // A request arriving inside the window gets the existing classified early exit.
-    const responses = [];
-    await fixture.worker.options_getVersion({ callback: value => responses.push(value) });
-    assert.equal(responses.length, 1);
-    assert.equal(responses[0].ok, false);
-    assert.equal(responses[0].error.kind, 'not-ready');
-});
-
-test('setupOptions selects the Anki target by service without recording the options', async () => {
-    const fixture = readinessWorker({ options: { services: 'none' } });
-    await fixture.worker.optionsReady;
-    assert.equal(fixture.connections.length, 0, 'no target, no connection');
-
-    fixture.worker.setupOptions({ services: 'none' });
-    assert.equal(fixture.worker.target, null);
-
-    fixture.worker.setupOptions({ services: 'ankiconnect' });
-    assert.equal(fixture.worker.target, fixture.worker.ankiconnect);
-    assert.equal(fixture.connections.length, 1, 'initConnection runs for the new target');
-
-    // Legacy 'ankiweb' values fall through: the service was removed.
-    fixture.worker.setupOptions({ services: 'ankiweb' });
-    assert.equal(fixture.worker.target, null);
-    // NOTE: setupOptions applies only — recording the options is the caller's closing
-    // step, done explicitly by the constructor and by optionsChanged.
-    assert.equal(fixture.worker.options.services, 'none', 'setupOptions does not record the options');
 });
 
 test('setupScripts always loads the configured set and fixes up the selection', async () => {

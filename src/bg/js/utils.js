@@ -3,30 +3,10 @@ function sanitizeOptions(options) {
         enabled: true,
         mouseselection: true,
         hotkey: '16', // 0:off , 16:shift, 17:ctrl, 18:alt
-        maxcontext: '1',
         maxexample: '4',
-        monolingual: '0', //0: bilingual 1:monolingual
-        preferredaudio: '0',
-        services: 'none',
-        id: '',
-        password: '',
+        monolingual: '0', // 0: bilingual 1: monolingual
 
-        ankiconnecturl: 'http://127.0.0.1:8765', // define ankiconnect service ip and port
-        duplicate: '1', // 0: not allowe duplicated cards; 1: allowe duplicated cards;
-        tags: 'ODH',
-        deckname: 'Default',
-        typename: 'Basic',
-        expression: 'Front',
-        reading: '',
-        extrainfo: '',
-        definition: 'Back',
-        definitions: '',
-        sentence: '',
-        url: '',
-        audio: '',
-
-        sysscripts: 'entr_Google,builtin_entr_Local,entr_Wiktionary,entr_MyMemory,entr_Tureng,enen_Collins,enen_UrbanDict,general_Makenotes',
-        udfscripts: '',
+        sysscripts: 'entr_Google,builtin_entr_Local,entr_Tureng',
 
         dictSelected: '',
         dictNamelist: [],

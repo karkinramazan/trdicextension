@@ -1,6 +1,6 @@
 /* global Popup, rangeFromPoint, TextSourceRange, selectedText, isEmpty, getSentence, isValidElement, sanitizeNote */
 // Actions the popup frame may ask the content script to perform.
-const ODH_FRAME_ACTIONS = ['addNote', 'playAudio', 'playSound'];
+const ODH_FRAME_ACTIONS = ['playAudio', 'playSound'];
 
 class ODHFrontend {
 
@@ -15,7 +15,6 @@ class ODHFrontend {
         this.activateKey = 16; // shift 16, ctl 17, alt 18
         this.exitKey = 27; // esc 27
         this.maxContext = 1; //max context sentence #
-        this.services = 'none';
         this.popup = new Popup();
         this.timeout = null;
         this.mousemoved = false;
@@ -130,8 +129,7 @@ class ODHFrontend {
         this.enabled = options.enabled;
         this.mouseselection = options.mouseselection;
         this.activateKey = Number(this.options.hotkey);
-        this.maxContext = Number(this.options.maxcontext);
-        this.services = options.services;
+        this.maxContext = Number(this.options.maxcontext || 1);
         callback();
     }
 
@@ -150,18 +148,6 @@ class ODHFrontend {
         if (typeof(method) === 'function') {
             method.call(this, params);
         }
-    }
-
-    async api_addNote(params) {
-        let { nindex, dindex, context } = params;
-
-        let notedef = Object.assign({}, this.notes[nindex]);
-        notedef.definition = this.notes[nindex].css + this.notes[nindex].definitions[dindex];
-        notedef.definitions = this.notes[nindex].css + this.notes[nindex].definitions.join('<hr>');
-        notedef.sentence = context;
-        notedef.url = window.location.href;
-        let response = await frontend_api.addNote(notedef);
-        this.popup.sendMessage('setActionState', { response, params });
     }
 
     speakText(text) {
@@ -243,13 +229,6 @@ class ODHFrontend {
 
     async renderPopup(notes) {
         let content = '';
-        let services = this.options ? this.options.services : '';
-        let image = '';
-        let imageclass = '';
-        if (services != 'none') {
-            image = (services == 'ankiconnect') ? 'plus.png' : 'cloud.png';
-            imageclass = await frontend_api.isConnected() ? 'class="odh-addnote" data-odh-control="add"' : 'class="odh-addnote-disabled"';
-        }
 
         for (const [nindex, note] of notes.entries()) {
             content += note.css + '<div class="odh-note">';
@@ -267,13 +246,11 @@ class ODHFrontend {
                     <span class="odh-reading">${note.reading}</span>
                     <span class="odh-extra">${note.extrainfo}</span>
                 </div>`;
-            for (const [dindex, definition] of note.definitions.entries()) {
-                let button = (services == 'none' || services == '') ? '' : `<img ${imageclass} data-nindex="${nindex}" data-dindex="${dindex}" src="${chrome.runtime.getURL('fg/img/'+ image)}" />`;
-                content += `<div class="odh-definition">${button}${definition}</div>`;
+            for (const definition of note.definitions) {
+                content += `<div class="odh-definition">${definition}</div>`;
             }
             content += '</div>';
         }
-        //content += `<textarea id="odh-context" class="odh-sentence">${this.sentence}</textarea>`;
         content += '<div id="odh-container" class="odh-sentence hidden"></div>';
         return this.popupHeader() + content + this.popupFooter();
     }
@@ -292,22 +269,15 @@ class ODHFrontend {
 
     popupFooter() {
         let root = chrome.runtime.getURL('/');
-        let services = this.options ? this.options.services : '';
-        let image = (services == 'ankiconnect') ? 'plus.png' : 'cloud.png';
-        let button = chrome.runtime.getURL('fg/img/' + image);
         let monolingual = this.options ? (this.options.monolingual == '1' ? 1 : 0) : 0;
 
         return `
             </div>
-            <div class="icons hidden"">
-                <img id="plus" src="${button}"/>
-                <img id="load" src="${root+'fg/img/load.gif'}"/>
-                <img id="good" src="${root+'fg/img/good.png'}"/>
-                <img id="fail" src="${root+'fg/img/fail.png'}"/>
+            <div class="icons hidden">
                 <img id="play" src="${root+'fg/img/play.png'}"/>
                 <div id="context">${this.sentence}</div>
                 <div id="monolingual">${monolingual}</div>
-                </div>
+            </div>
             <script src="${root+'fg/js/spell.js'}"></script>
             <script src="${root+'fg/js/frame_style.js'}"></script>
             <script src="${root+'fg/js/frame.js'}"></script>

@@ -63,11 +63,6 @@ test('worker handlers answer with a success envelope, including a null value', a
     captured = null;
     worker.offscreen_getLocale({ callback: value => { captured = value; } });
     assert.equal(okEnvelope(captured), 'en-US');
-
-    captured = null;
-    worker.target = { getVersion: async () => null };
-    await worker.options_getVersion({ callback: value => { captured = value; } });
-    assert.equal(okEnvelope(captured), null);
 });
 
 // The dictionary name is chosen by a dictionary script, so an inherited member name must not

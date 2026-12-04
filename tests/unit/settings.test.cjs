@@ -189,7 +189,7 @@ test('dictionary messages do not restore sensitive keys added by defaults', asyn
     const before = structuredClone(options);
     assert.equal(await fixture.worker.setScriptsOptions(options), null);
     for (const field of ['id', 'password', 'ankiconnecturl']) {
-        assert.equal(Object.hasOwn(options, field), true);
+        assert.equal(Object.hasOwn(options, field), false);
         assert.equal(Object.hasOwn(sent, field), false);
     }
     assert.equal(sent.maxexample, '4');
@@ -202,14 +202,12 @@ test('saving settings filters the dictionary message while retaining internal an
     const fixture = settingsWorker({ stubScripts: false });
     const requests = [];
     const responses = [];
-    const connections = [];
     fixture.chrome.runtime.sendMessage = async request => {
         requests.push(structuredClone(request));
         return odhOk(request.params.options.dictSelected);
     };
-    fixture.worker.ankiconnect.initConnection = async options => { connections.push(structuredClone(options)); };
     const options = {
-        ...fixture.worker.options, services: 'ankiconnect',
+        ...fixture.worker.options,
         id: 'synthetic-account', password: 'synthetic-sensitive-value',
         ankiconnecturl: 'http://127.0.0.1:18765',
         dictSelected: 'synthetic_other_dictionary', maxexample: '0', url: 'SourceField', legacyField: 'keep'
@@ -223,7 +221,6 @@ test('saving settings filters the dictionary message while retaining internal an
         assert.equal(Object.hasOwn(requests[0].params.options, field), false);
         assert.equal(fixture.worker.options[field], options[field]);
         assert.equal(fixture.writes[0].options[field], options[field]);
-        assert.equal(connections[0][field], options[field]);
     }
     assert.equal(requests[0].params.options.dictSelected, 'synthetic_other_dictionary');
     assert.equal(requests[0].params.options.maxexample, '0');

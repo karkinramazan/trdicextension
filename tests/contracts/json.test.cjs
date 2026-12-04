@@ -7,12 +7,9 @@ const projectDir = path.resolve(__dirname, '../..');
 const publicJson = [
     'package.json',
     'package-lock.json',
-    '.vscode/settings.json',
-    '.vscode/extensions.json',
     'src/manifest.json',
     'src/_locales/en/messages.json',
     'src/_locales/tr/messages.json',
-    'tests/fixtures/collins.json',
     'tests/fixtures/wordforms.json'
 ];
 

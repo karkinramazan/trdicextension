@@ -1,13 +1,10 @@
-/* global Ankiconnect, Deinflector, Builtin, loadOptions, saveOptions, ODH_DICTIONARY_FETCH_TIMEOUT_MS, odhOk, odhFail, odhSendMessage, odhLog, TO_WORKER, TO_OFFSCREEN, TO_FRONTEND */
+/* global Deinflector, Builtin, loadOptions, saveOptions, ODH_DICTIONARY_FETCH_TIMEOUT_MS, odhOk, odhFail, odhSendMessage, odhLog, TO_WORKER, TO_OFFSCREEN, TO_FRONTEND */
 class ODHServiceworker {
     constructor() {
 
         this.options = null;
         this.initInFlight = null;
         this.termCache = new Map();
-
-        this.ankiconnect = new Ankiconnect();
-        this.target = null;
 
         //setup lemmatizer
         this.deinflector = new Deinflector();
@@ -31,7 +28,6 @@ class ODHServiceworker {
         })();
 
         chrome.runtime.onMessage.addListener(this.onMessage.bind(this));
-        chrome.runtime.onInstalled.addListener(this.onInstalled.bind(this));
         chrome.tabs.onCreated.addListener((tab) => this.onTabReady(tab.id));
         chrome.tabs.onUpdated.addListener(this.onTabReady.bind(this));
         chrome.commands.onCommand.addListener((command) => this.onCommand(command));
@@ -48,17 +44,6 @@ class ODHServiceworker {
             await saveOptions(this.options);
         } catch {
             console.error('Unable to save shortcut settings.');
-        }
-    }
-
-    onInstalled(details) {
-        if (details.reason === 'install') {
-            chrome.tabs.create({ url: chrome.runtime.getURL('bg/guide.html') });
-            return;
-        }
-        if (details.reason === 'update') {
-            chrome.tabs.create({ url: chrome.runtime.getURL('bg/update.html') });
-            return;
         }
     }
 
@@ -109,44 +94,6 @@ class ODHServiceworker {
         const callback = () => this.checkLastError(chrome.runtime.lastError);
         request.target = TO_FRONTEND
         chrome.tabs.sendMessage(tabId, request, callback);
-    }
-
-    formatNote(notedef) {
-        let options = this.options;
-        if (!options.deckname || !options.typename || !options.expression)
-            return null;
-
-        let note = {
-            deckName: options.deckname,
-            modelName: options.typename,
-            options: { allowDuplicate: options.duplicate == '1' ? true : false },
-            fields: {},
-            tags: []
-        };
-
-        let fieldnames = ['expression', 'reading', 'extrainfo', 'definition', 'definitions', 'sentence', 'url'];
-        for (const fieldname of fieldnames) {
-            if (!options[fieldname]) continue;
-            note.fields[options[fieldname]] = notedef[fieldname];
-        }
-
-        let tags = options.tags.trim();
-        if (tags.length > 0)
-            note.tags = tags.split(' ');
-
-        if (options.audio && notedef.audios.length > 0) {
-            note.fields[options.audio] = '';
-            let audionumber = Number(options.preferredaudio);
-            audionumber = (audionumber && notedef.audios[audionumber]) ? audionumber : 0;
-            let audiofile = notedef.audios[audionumber];
-            note.audio = {
-                'url': audiofile,
-                'filename': `ODH_${options.dictSelected}_${encodeURIComponent(notedef.expression)}_${audionumber}.mp3`,
-                'fields': [options.audio]
-            };
-        }
-
-        return note;
     }
 
     // Message Hub and Handler start from here ...
@@ -337,26 +284,6 @@ class ODHServiceworker {
         }
     }
 
-    async frontend_addNote(params) {
-        let { notedef, callback } = params;
-
-        const note = this.formatNote(notedef);
-        if (!this.target) {
-            callback(odhFail('not-ready', 'No Anki service is configured'));
-            return;
-        }
-        try {
-            let result = await this.target.addNote(note);
-            callback(odhOk(result));
-        } catch (error) {
-            // NOTE: never retried automatically; a timed-out write may have succeeded.
-            // WHY: log the action and its classification rather than the error object, whose
-            // message may carry the card's payload or the configured endpoint.
-            console.error('Add note failed:', odhLog('addNote', error, error && error.kind));
-            callback(odhFail(error && error.kind ? error.kind : 'network', error));
-        }
-    }
-
     async frontend_playAudio(params) {
         let { url, callback } = params;
 
@@ -380,49 +307,22 @@ class ODHServiceworker {
         }
     }
 
-    // The Anki connection state is read by the content script (to draw the add-note
-    // button) and by the action popup (to show the status line), so each source gets
-    // its own named entry even though the implementation is shared.
-    async frontend_getVersion(params) {
-        return await this.options_getVersion(params);
-    }
-
-    async popup_getVersion(params) {
-        return await this.options_getVersion(params);
-    }
-
-    // Option page and Brower Action page requests handlers.
+    // Option page and Browser Action page requests handlers.
     // NOTE: applies only — the caller records this.options as its closing step.
     async setupOptions(options) {
         this.setFrontendOptions(options);
-
-        switch (options.services) {
-            case 'none':
-                this.target = null;
-                break;
-            case 'ankiconnect':
-                this.target = this.ankiconnect;
-                break;
-            default:
-                // Legacy 'ankiweb' values fall through: the service was removed.
-                this.target = null;
-        }
-        if (this.target !== null && typeof(this.target.initConnection) === 'function')
-            await this.target.initConnection(options);
     }
 
     // NOTE: no flags — loading is the caller's condition, and the caller records
     // this.options. Fixups land in place, on the passed options.
     async setupScripts(options) {
         let defaultscripts = ['entr_Google', 'builtin_entr_Local'];
-        let newscripts = `${options.sysscripts},${options.udfscripts}`;
+        let newscripts = options.sysscripts || '';
         const scriptsset = Array.from(new Set(defaultscripts.concat(newscripts.split(',').filter(x => x).map(x => x.trim()))));
         let { loaded, failed } = await this.loadScripts(scriptsset);
 
         let namelist = loaded.map(x => x.result.objectname);
         if (namelist.length > 0 && !namelist.includes(options.dictSelected)) {
-            // WHY: the selection moves without any UI signal, so the console names the
-            // dictionary that could not be selected and the one that took over.
             let reason = failed.some(x => x.name === options.dictSelected) ? 'failed to load' : 'is no longer configured';
             console.info(`Dictionary ${options.dictSelected} ${reason}, switching to ${namelist[0]}`);
             options.dictSelected = namelist[0];
@@ -432,14 +332,8 @@ class ODHServiceworker {
     }
 
     async optionsChanged(options) {
-        // WHY: this.options lives in the worker while the loaded dictionaries live in the
-        // sandbox document. A reset sandbox has lost its dicts while this.options is still
-        // set, so comparing configurations alone would skip the rebuild and leave it empty.
-        // WHY: !this.options covers a constructor load that failed or is still in flight
-        // — a popup toggle is itself the event that wakes the worker — so the first save
-        // forces a full rebuild.
         const scriptsChanged = !this.options
-            || (`${this.options.sysscripts},${this.options.udfscripts}` != `${options.sysscripts},${options.udfscripts}`);
+            || (this.options.sysscripts != options.sysscripts);
         await this.setupOptions(options);
         if (scriptsChanged) await this.setupScripts(options);
         this.options = options;
@@ -453,7 +347,6 @@ class ODHServiceworker {
         try {
             await this.optionsChanged(options);
         } catch (error) {
-            // NOTE: a failed save is reported, never retried: the write may be partial.
             console.error('Unable to save settings.');
             callback(odhFail('handler-error', error));
             return;
@@ -461,54 +354,9 @@ class ODHServiceworker {
         callback(odhOk(this.options));
     }
 
-    async options_getDeckNames(params) {
-        let { callback } = params;
-        if (!this.target) { callback(odhFail('not-ready', 'No Anki service is configured')); return; }
-        try {
-            callback(odhOk(await this.target.getDeckNames()));
-        } catch (error) {
-            callback(odhFail(error && error.kind ? error.kind : 'network', error));
-        }
-    }
-
-    async options_getModelNames(params) {
-        let { callback } = params;
-        if (!this.target) { callback(odhFail('not-ready', 'No Anki service is configured')); return; }
-        try {
-            callback(odhOk(await this.target.getModelNames()));
-        } catch (error) {
-            callback(odhFail(error && error.kind ? error.kind : 'network', error));
-        }
-    }
-
-    async options_getModelFieldNames(params) {
-        let { modelName, callback } = params;
-        if (!this.target) { callback(odhFail('not-ready', 'No Anki service is configured')); return; }
-        try {
-            callback(odhOk(await this.target.getModelFieldNames(modelName)));
-        } catch (error) {
-            callback(odhFail(error && error.kind ? error.kind : 'network', error));
-        }
-    }
-
-    async options_getVersion(params) {
-        let { callback } = params;
-        if (!this.target) { callback(odhFail('not-ready', 'No Anki service is configured')); return; }
-        try {
-            callback(odhOk(await this.target.getVersion()));
-        } catch (error) {
-            callback(odhFail(error && error.kind ? error.kind : 'network', error));
-        }
-    }
-
-    // The action popup loads the same options.js/OptionsAPI as the options page, so it
-    // reaches the same settings and deck queries through its own named entries.
+    // The action popup loads the same options.js/OptionsAPI as the options page.
     async popup_optionsChanged(params) {
         return await this.options_optionsChanged(params);
-    }
-
-    async popup_getDeckNames(params) {
-        return await this.options_getDeckNames(params);
     }
 
     // Sandbox API
@@ -528,7 +376,7 @@ class ODHServiceworker {
     }
 
     async setScriptsOptions(options) {
-        // Keep credentials and service endpoints out of the dictionary sandbox.
+        // Keep any legacy credentials out of the dictionary sandbox.
         const scriptOptions = { ...options };
         for (const field of ['id', 'password', 'ankiconnecturl']) {
             delete scriptOptions[field];
@@ -619,7 +467,6 @@ function senderSource(sender) {
     }
 }
 
-importScripts('ankiconnect.js');
 importScripts('builtin.js');
 importScripts('deinflector.js');
 importScripts('utils.js');

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <link rel="stylesheet" href="css/popup.css">
     <link rel="stylesheet" href="css/checkbox.css">
-    <title data-i18n="optTitle">Online Dictionary Helper</title>
+    <title data-i18n="optTitle">English-Turkish Dictionary</title>
 </head>
 
 <body>
@@ -22,13 +22,13 @@
                         <input type="checkbox" value=true id="enabled">
                         <label for="enabled"></label>
                     </div>
-                    <label data-i18n="baMouseselection">Enabled</label>
+                    <label data-i18n="baMouseselection">Mouse Selection</label>
                     <div class="enabled">
                         <input type="checkbox" value=true id="mouseselection">
                         <label for="mouseselection"></label>
                     </div>
 
-                    <label data-i18n="baHotkey">AuoSel.</label>
+                    <label data-i18n="baHotkey">AutoSel.</label>
                     <select id="hotkey" class="col-2x">
                         <option value="0">Off</option>
                         <option value="16">Shift</option>
@@ -37,25 +37,13 @@
                     </select>
                     <hr>
                     <label data-i18n="baCurrentDict">Dict.</label>
-                    <select id="dict" class="col-2x">
-                        <option value="encn-Default">encn-Default</option>
-                    </select>
-                </div>
-                <div class="crosspanel service-options" id="service-options-ankiprofile">
-                    <hr>
-                    <label data-i18n="baDeckname">Deck</label>
-                    <select id="deckname" class="col-2x">
-                        <option value=""></option>
-                    </select>
-                    <label data-i18n="baTags">Tags</label>
-                    <input type="text" id="tags" placeholder="Tags" class="col-2x">
+                    <select id="dict" class="col-2x"></select>
                 </div>
             </div>
         </form>
         <div id="save-status" role="status"></div>
     </div>
 
-    <!--script src="js/polyfill.js"></script-->
     <script src="js/utils.js"></script>
     <script src="../lib/envelope.js"></script>
     <script src="../lib/message.js"></script>

@@ -2,7 +2,10 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { loadClassic } = require('../helpers/load-classic.cjs');
 // All entries are synthetic.
-const collins = require('../fixtures/collins.json');
+const collins = {
+    wug: { reading: '/wʌɡ/', definition: 'a small synthetic creature', examples: ['The wug hopped away.'] },
+    flindle: { definition: 'a synthetic noun without reading' }
+};
 
 async function loadedDictionary() {
     const Builtin = loadClassic('src/bg/js/builtin.js', 'Builtin', {

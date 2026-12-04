@@ -120,7 +120,7 @@ function settingsPage(page, save, read = async () => ({
     let closeCount = 0;
     const document = page === 'popup' ? popupDocument() : optionsDocument();
     const handlers = loadClassic(`src/bg/js/${page}.js`,
-        page === 'options' ? '({ onSaveClicked, onServicesChanged, onReady })' : '({ onOptionChanged, onReady })', {
+        page === 'options' ? '({ onSaveClicked, onReady })' : '({ onOptionChanged, onReady })', {
             document,
             window: { close() { closeCount++; } },
             chrome: { i18n: { getMessage(key) { return key; } } },
@@ -233,20 +233,12 @@ test('save and load stays open after acknowledgement and retains legacy fields',
     assert.deepEqual(gifState(fixture), { load: false, good: true, fail: false });
 });
 
-test('service changes show a save failure instead of consuming a null response', async () => {
-    const fixture = settingsPage('options', async () => null);
-    await fixture.handlers.onServicesChanged();
-    assert.equal(fixture.document.getElementById('services-status').textContent, 'msgSaveFailed');
-    assert.equal(fixture.requests[0].id, 'synthetic-legacy-account');
-    assert.equal(fixture.requests[0].password, 'synthetic-legacy-value');
-});
-
 test('popup sends one request and does not repeat the storage write after success', async () => {
     const fixture = settingsPage('popup', async options => options);
-    fixture.document.getElementById('tags').value = 'synthetic-tag';
+    fixture.document.getElementById('enabled').checked = false;
     await fixture.handlers.onOptionChanged({});
     assert.equal(fixture.requests.length, 1);
-    assert.equal(fixture.requests[0].tags, 'synthetic-tag');
+    assert.equal(fixture.requests[0].enabled, false);
     assert.equal(fixture.requests[0].legacyField, 'keep');
     assert.equal(fixture.document.getElementById('save-status').textContent, '');
 });
@@ -281,34 +273,34 @@ test('a successful popup save clears the previous failure message', async () => 
     assert.equal(fixture.document.getElementById('save-status').textContent, '');
 });
 
-// A cleared deck list must not turn the stored deck name into an empty string.
-test('a cleared deck select writes back null instead of an empty string', async () => {
+// A cleared hotkey list must not turn the stored hotkey into an empty string.
+test('a cleared hotkey select writes back null instead of an empty string', async () => {
     const fixture = settingsPage('popup', async options => options);
-    const deck = fixture.document.getElementById('deckname');
-    deck.replaceChildren();
-    assert.equal(deck.selectedIndex, -1);
+    const hotkey = fixture.document.getElementById('hotkey');
+    hotkey.replaceChildren();
+    assert.equal(hotkey.selectedIndex, -1);
     await fixture.handlers.onOptionChanged({});
     assert.equal(fixture.requests.length, 1);
-    assert.equal(fixture.requests[0].deckname, null);
+    assert.equal(fixture.requests[0].hotkey, null);
 });
 
 // Fires the DOMContentLoaded listener the page registered, so this covers the real entry point.
 test('onReady assigns a null stored value onto the empty option', async () => {
     const fixture = settingsPage('popup', async options => options,
         async () => ({
-            dictNamelist: [], dictSelected: 'encn-Default', services: 'none',
-            deckname: null, tags: 'T', enabled: true, mouseselection: true, hotkey: '16'
+            dictNamelist: [], dictSelected: 'entr_Google',
+            enabled: true, mouseselection: true, hotkey: null
         }));
-    const deck = fixture.document.getElementById('deckname');
-    deck.replaceChildren();
-    deck.append({ text: '', value: '' });
-    deck.append({ text: 'Default', value: 'Default' });
-    deck.value = 'Default';
+    const hotkey = fixture.document.getElementById('hotkey');
+    hotkey.replaceChildren();
+    hotkey.append({ text: '', value: '' });
+    hotkey.append({ text: 'Shift', value: '16' });
+    hotkey.value = '16';
 
     await fixture.fireDomContentLoaded();
-    assert.equal(deck.value, '', 'null is written onto the empty option');
-    assert.equal(deck.selectedIndex, 0, 'the empty option is selected');
+    assert.equal(hotkey.value, '', 'null is written onto the empty option');
+    assert.equal(hotkey.selectedIndex, 0, 'the empty option is selected');
 
     await fixture.handlers.onOptionChanged({});
-    assert.equal(fixture.requests[0].deckname, '', 'reading it back yields an empty string, not null');
+    assert.equal(fixture.requests[0].hotkey, '', 'reading it back yields an empty string, not null');
 });

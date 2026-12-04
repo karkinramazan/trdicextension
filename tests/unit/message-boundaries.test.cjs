@@ -255,20 +255,18 @@ test('worker refuses an action that the sender source may not call', async () =>
     assert.equal(legacyCalled, false, 'no legacy api_* fallback may serve the request');
 });
 
-// The content script and the action popup both read the Anki connection state, so each
-// role has its own named entry; a missing one leaves isConnected() pending forever and
-// the popup never appears.
-test('worker serves getVersion for the content script and the action popup', async () => {
+// The options page and the action popup both update settings through optionsChanged,
+// while the content script cannot invoke optionsChanged.
+test('worker serves optionsChanged for options and popup', async () => {
     const { worker } = workerFixture();
     for (const sender of [
-        { id: RUNTIME_ID, tab: { id: 7 }, url: 'https://example.test/' },
+        { id: RUNTIME_ID, url: `chrome-extension://${RUNTIME_ID}/bg/options.html` },
         { id: RUNTIME_ID, url: `chrome-extension://${RUNTIME_ID}/bg/popup.html` }
     ]) {
         const responses = [];
-        worker.onMessage({ action: 'getVersion', params: {}, target: 'serviceworker' }, sender, value => responses.push(value));
+        worker.onMessage({ action: 'optionsChanged', params: { options: { enabled: true } }, target: 'serviceworker' }, sender, value => responses.push(value));
         await new Promise(resolve => setImmediate(resolve));
-        assert.deepEqual(responses.map(errorKindOf), ['not-ready'],
-            `getVersion must answer for ${sender.tab ? 'frontend' : 'popup'}`);
+        assert.equal(responses.length, 1, `optionsChanged must answer for ${sender.url}`);
     }
 });
 
@@ -419,21 +417,21 @@ function frontendFixture() {
         Audio: class { play() {} pause() {} }
     }, realm);
     const frontend = realm.window.odh_frontend;
-    frontend.api_addNote = params => calls.push(params);
+    frontend.api_playAudio = params => calls.push(params);
     return { window, frontend, frameWin, calls };
 }
 // The content script pins the iframe element and compares event.source with its
 // contentWindow, so the frame's identity here is that window, not the element.
 test('content script accepts frame actions only from the pinned popup frame', () => {
     const { window, frameWin, calls } = frontendFixture();
-    const params = { nindex: 0, dindex: 0, context: 'synthetic' };
+    const params = { nindex: 0, dindex: 0 };
 
-    window.emit({ source: window, data: { action: 'addNote', params } });
-    window.emit({ source: {}, data: { action: 'addNote', params } });
-    window.emit({ source: { contentWindow: null }, data: { action: 'addNote', params } });
+    window.emit({ source: window, data: { action: 'playAudio', params } });
+    window.emit({ source: {}, data: { action: 'playAudio', params } });
+    window.emit({ source: { contentWindow: null }, data: { action: 'playAudio', params } });
     assert.deepEqual(calls, [], 'only the pinned frame window may drive the content script');
 
-    window.emit({ source: frameWin, data: { action: 'addNote', params } });
+    window.emit({ source: frameWin, data: { action: 'playAudio', params } });
     assert.deepEqual(calls, [params]);
 });
 
@@ -441,12 +439,12 @@ test('content script accepts frame actions only from the pinned popup frame', ()
 // dispatches itself; the source alone does not, since either can name this window.
 test('content script rejects a frame event the page dispatched itself', () => {
     const { window, frameWin, calls } = frontendFixture();
-    const params = { nindex: 0, dindex: 0, context: 'synthetic' };
+    const params = { nindex: 0, dindex: 0 };
 
-    window.emit({ isTrusted: false, source: frameWin, data: { action: 'addNote', params } });
+    window.emit({ isTrusted: false, source: frameWin, data: { action: 'playAudio', params } });
     assert.deepEqual(calls, [], 'the source matches, but the event was not browser-dispatched');
 
-    window.emit({ source: frameWin, data: { action: 'addNote', params } });
+    window.emit({ source: frameWin, data: { action: 'playAudio', params } });
     assert.deepEqual(calls, [params], 'the real frame message is still accepted');
 });
 
@@ -455,51 +453,6 @@ test('content script ignores frame actions outside its list', () => {
     window.emit({ source: frameWin, data: { action: 'optionsChanged', params: {} } });
     window.emit({ source: frameWin, data: { action: 'getTranslation', params: {} } });
     window.emit({ source: frameWin, data: 'not an object' });
-    assert.deepEqual(calls, []);
-});
-
-// --- Popup frame: content script messages -----------------------------------
-
-function frameFixture() {
-    const window = windowStub();
-    const parent = { postMessage() {} };
-    window.parent = parent;
-    const windowContext = Object.assign({}, window);
-    windowContext.window = windowContext;
-    const frame = loadClassic('src/fg/js/frame.js', '({ api_setActionState })', {
-        window: windowContext,
-        document: {
-            addEventListener() {},
-            getElementById() { return null; },
-            querySelector: () => ({ src: 'synthetic-plus.png' }),
-            getElementsByClassName: () => []
-        },
-        spell: () => ({})
-    });
-    const calls = [];
-    windowContext.api_setActionState = params => calls.push(params);
-    assert.equal(typeof(frame.api_setActionState), 'function');
-    return { window, parent, calls };
-}
-
-const actionState = { response: true, params: { nindex: 0, dindex: 0 } };
-
-test('popup frame accepts UI actions only from its parent window', () => {
-    const { window, parent, calls } = frameFixture();
-
-    window.emit({ source: {}, data: { action: 'setActionState', params: actionState } });
-    assert.deepEqual(calls, [], 'another window must not drive the popup frame');
-
-    window.emit({ source: parent, data: { action: 'setActionState', params: actionState } });
-    assert.deepEqual(calls, [actionState]);
-});
-
-test('popup frame ignores actions outside its list, even from the parent', () => {
-    const { window, parent, calls } = frameFixture();
-
-    window.emit({ source: parent, data: { action: 'playSound', params: { sound: 'synthetic' } } });
-    window.emit({ source: parent, data: { action: 'addNote', params: {} } });
-    window.emit({ source: parent, data: 'not an object' });
     assert.deepEqual(calls, []);
 });
 
