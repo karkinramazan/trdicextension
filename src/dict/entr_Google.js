@@ -202,6 +202,16 @@ class entr_Google {
             }
         }
 
+        if (extraPairs.length + apiExampleCount < limit) {
+            const tatoebaPairs = await this.fetchTatoeba(expression, limit - (extraPairs.length + apiExampleCount));
+            for (const pair of tatoebaPairs) {
+                if (extraPairs.length + apiExampleCount >= limit) break;
+                if (!extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
+                    extraPairs.push(pair);
+                }
+            }
+        }
+
         const extraTrExamples = [];
         if (hasTrExamples && extraPairs.length + apiExampleCount < limit) {
             for (const ex of trData.examples) {
@@ -433,6 +443,41 @@ class entr_Google {
             };
         } catch {
             return null;
+        }
+    }
+
+    async fetchTatoeba(word, limit = 4) {
+        if (!word) return [];
+        const url = `https://tatoeba.org/en/api_v0/search?from=eng&to=tur&query=${encodeURIComponent(word.trim())}&sort=relevance`;
+        try {
+            const raw = await api.fetch(url);
+            if (!raw) return [];
+            const data = JSON.parse(raw);
+            if (!data || !Array.isArray(data.results)) return [];
+
+            const pairs = [];
+            for (const item of data.results) {
+                if (pairs.length >= limit) break;
+                const en = typeof item?.text === 'string' ? item.text.trim() : '';
+                if (en.length < 18 || en.length > 110) continue;
+                let tr = '';
+                if (Array.isArray(item.translations)) {
+                    for (const group of item.translations) {
+                        if (!Array.isArray(group)) continue;
+                        const match = group.find(t => t && t.lang === 'tur' && typeof t.text === 'string' && t.text.trim());
+                        if (match) {
+                            tr = match.text.trim();
+                            break;
+                        }
+                    }
+                }
+                if (en && tr && !pairs.some(p => p[0] === en)) {
+                    pairs.push([en, tr]);
+                }
+            }
+            return pairs;
+        } catch {
+            return [];
         }
     }
 
