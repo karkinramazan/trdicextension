@@ -186,7 +186,7 @@ class entr_Google {
         const sentencesToTranslate = [];
         for (const meaning of meanings) {
             for (const ex of meaning.examples.slice(0, limit)) {
-                if (!sentencesToTranslate.includes(ex)) {
+                if (this.isQualityExample(ex, '', false) && !sentencesToTranslate.includes(ex)) {
                     sentencesToTranslate.push(ex);
                 }
             }
@@ -196,7 +196,7 @@ class entr_Google {
         if (builtinData && Array.isArray(builtinData.e)) {
             for (const pair of builtinData.e) {
                 if (extraPairs.length + apiExampleCount >= limit) break;
-                if (pair && pair[0] && !extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
+                if (pair && this.isQualityExample(pair[0], pair[1], true) && !extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
                     extraPairs.push(pair);
                 }
             }
@@ -206,7 +206,7 @@ class entr_Google {
             const tatoebaPairs = await this.fetchTatoeba(expression, limit - (extraPairs.length + apiExampleCount));
             for (const pair of tatoebaPairs) {
                 if (extraPairs.length + apiExampleCount >= limit) break;
-                if (!extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
+                if (this.isQualityExample(pair[0], pair[1], true) && !extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
                     extraPairs.push(pair);
                 }
             }
@@ -217,7 +217,7 @@ class entr_Google {
             for (const ex of trData.examples) {
                 if (extraPairs.length + extraTrExamples.length + apiExampleCount >= limit) break;
                 const cleanEx = typeof ex === 'string' ? ex.trim() : '';
-                if (cleanEx.length < 20 || cleanEx.split(/\s+/).length < 4 || !/[.!?]$/.test(cleanEx)) continue;
+                if (!this.isQualityExample(cleanEx, '', false)) continue;
                 if (!sentencesToTranslate.includes(cleanEx) && !extraPairs.some(p => p[0] === cleanEx)) {
                     sentencesToTranslate.push(cleanEx);
                     extraTrExamples.push(cleanEx);
@@ -232,11 +232,17 @@ class entr_Google {
             const def = `<span class='eng_tran'>${this.highlightWord(meaning.definition, expression)}</span>`;
             let html = `${pos}${def}`;
 
-            if (meaning.examples.length > 0) {
+            const validExamples = [];
+            for (const ex of meaning.examples.slice(0, limit)) {
+                const trEx = translatedMap.get(ex) || '';
+                if (this.isQualityExample(ex, trEx, true)) {
+                    validExamples.push([ex, trEx]);
+                }
+            }
+            if (validExamples.length > 0) {
                 html += '<ul class="sents">';
-                for (const ex of meaning.examples.slice(0, limit)) {
-                    const trEx = translatedMap.get(ex) || '';
-                    const trHtml = trEx ? `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>` : '';
+                for (const [ex, trEx] of validExamples) {
+                    const trHtml = `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>`;
                     html += `<li class='sent'><div class='eng_sent'>${this.highlightWord(ex, expression)}</div>${trHtml}</li>`;
                 }
                 html += '</ul>';
@@ -245,14 +251,17 @@ class entr_Google {
         }
 
         for (const ex of extraTrExamples) {
-            extraPairs.push([ex, translatedMap.get(ex) || '']);
+            const trEx = translatedMap.get(ex) || '';
+            if (this.isQualityExample(ex, trEx, true)) {
+                extraPairs.push([ex, trEx]);
+            }
         }
 
         if (extraPairs.length > 0) {
             let exHtml = '<ul class="sents">';
             for (const pair of extraPairs.slice(0, limit)) {
                 const enSent = this.highlightWord(pair[0] || '', expression);
-                const trHtml = pair[1] ? `<div class='tr_sent'>${this.highlightTurkish(pair[1], trTerms)}</div>` : '';
+                const trHtml = `<div class='tr_sent'>${this.highlightTurkish(pair[1], trTerms)}</div>`;
                 exHtml += `<li class='sent'><div class='eng_sent'>${enSent}</div>${trHtml}</li>`;
             }
             exHtml += '</ul>';
@@ -446,6 +455,21 @@ class entr_Google {
         }
     }
 
+    isQualityExample(en, tr = '', requireTr = true) {
+        if (typeof en !== 'string') return false;
+        const e = en.trim();
+        if (e.length < 30 || e.length > 120) return false;
+        if (!/^[A-Z].*[.!?]$/.test(e)) return false;
+        if (e.split(/\s+/).length < 6) return false;
+        if (requireTr) {
+            if (typeof tr !== 'string') return false;
+            const t = tr.trim();
+            if (t.length < 12 || t.split(/\s+/).length < 3) return false;
+            if (t.toLowerCase() === e.toLowerCase()) return false;
+        }
+        return true;
+    }
+
     async fetchTatoeba(word, limit = 4) {
         if (!word) return [];
         const url = `https://tatoeba.org/en/api_v0/search?from=eng&to=tur&query=${encodeURIComponent(word.trim())}&sort=relevance`;
@@ -459,7 +483,7 @@ class entr_Google {
             for (const item of data.results) {
                 if (pairs.length >= limit) break;
                 const en = typeof item?.text === 'string' ? item.text.trim() : '';
-                if (en.length < 18 || en.length > 110) continue;
+                if (!this.isQualityExample(en, '', false)) continue;
                 let tr = '';
                 if (Array.isArray(item.translations)) {
                     for (const group of item.translations) {
@@ -471,7 +495,7 @@ class entr_Google {
                         }
                     }
                 }
-                if (en && tr && !pairs.some(p => p[0] === en)) {
+                if (this.isQualityExample(en, tr, true) && !pairs.some(p => p[0] === en)) {
                     pairs.push([en, tr]);
                 }
             }

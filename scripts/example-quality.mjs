@@ -12,8 +12,8 @@ export function isQualityPair(en, tr, word = '') {
     const e = en.trim();
     const t = tr.trim();
 
-    if (e.length < 20 || e.length > 100) return false;
-    if (t.length < 10 || t.length > 130) return false;
+    if (e.length < 30 || e.length > 105) return false;
+    if (t.length < 15 || t.length > 140) return false;
     if (!/^[A-Z].*[.!?]$/.test(e)) return false;
     if (!/[.!?]["'”’]?$/.test(t)) return false;
 
@@ -24,7 +24,8 @@ export function isQualityPair(en, tr, word = '') {
     if (t.endsWith('-')) return false;
 
     const words = e.split(/\s+/);
-    if (words.length < 4 || words.length > 16) return false;
+    if (words.length < 6 || words.length > 16) return false;
+    if (t.split(/\s+/).length < 3) return false;
 
     const ratio = t.length / e.length;
     if (ratio < 0.45 || ratio > 2.2) return false;
