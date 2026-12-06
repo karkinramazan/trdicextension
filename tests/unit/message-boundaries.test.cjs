@@ -403,7 +403,7 @@ function frontendFixture() {
     loadClassic('src/fg/js/frontend.js', '({ ODH_FRAME_ACTIONS })', {
         document: { addEventListener() {} },
         chrome,
-        FrontendAPI: class { async addNote() { return null; } async playAudio() { return null; } },
+        FrontendAPI: class { async getOptions() { return null; } async addNote() { return null; } async playAudio() { return null; } },
         rangeFromPoint() { return { getBoundingClientRect: () => ({}) }; },
         TextSourceRange: class {},
         selectedText: () => 'synthetic',

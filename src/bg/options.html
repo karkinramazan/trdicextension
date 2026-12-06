@@ -65,6 +65,23 @@
                     </select>
                 </div>
                 <div class="clearfix"></div>
+                <hr>
+                <div class="leftpanel">
+                    <label for="example-source" data-i18n="lblExampleSource">Example Source</label>
+                    <select id="example-source">
+                        <option value="auto" data-i18n="selExampleAuto">Auto (Online + Offline)</option>
+                        <option value="offline-first" data-i18n="selExampleOfflineFirst">Offline First</option>
+                        <option value="offline-only" data-i18n="selExampleOfflineOnly">Offline Only</option>
+                    </select>
+                </div>
+                <div class="rightpanel">
+                    <label for="english-only-fallback" data-i18n="lblEnglishOnlyFallback">English-only Fallback</label>
+                    <div class="enabled">
+                        <input type="checkbox" value=true id="english-only-fallback">
+                        <label for="english-only-fallback"></label>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
             </div>
         </form>
         <hr>

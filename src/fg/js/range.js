@@ -35,7 +35,7 @@ class TextSourceRange {
     }
 
     isAlpha(char) {
-        return /[\u002D|\u0041-\u005A|\u0061-\u007A|\u00A0-\u024F]/.test(char);
+        return /^[\p{L}\-'\u2019]$/u.test(char);
     }
 
     getStartPos(backwardcount) {

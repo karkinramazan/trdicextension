@@ -84,6 +84,11 @@
     "entr_Tureng": { "message": "Tureng EN<->TR Dictionary" },
     "enen_Collins": { "message": "Collins EN->EN Dictionary" },
     "enen_UrbanDict": { "message": "Urban EN->EN Dictionary" },
+    "lblExampleSource": { "message": "Example Source" },
+    "selExampleAuto": { "message": "Auto (Online + Offline)" },
+    "selExampleOfflineFirst": { "message": "Offline First" },
+    "selExampleOfflineOnly": { "message": "Offline Only" },
+    "lblEnglishOnlyFallback": { "message": "Allow English-only Examples" },
 
     "labelAlignment": { "message": "initial" }
 }

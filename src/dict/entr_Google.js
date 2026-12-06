@@ -1,8 +1,10 @@
 /* global api */
 class entr_Google {
     constructor(options) {
-        this.options = options;
+        this.options = options || {};
         this.maxexample = 4;
+        this.exampleSource = 'auto';
+        this.englishOnlyFallback = false;
         this.word = '';
     }
 
@@ -15,8 +17,21 @@ class entr_Google {
     }
 
     setOptions(options) {
-        this.options = options;
-        this.maxexample = options.maxexample;
+        this.options = options || {};
+        this.maxexample = this.options.maxexample;
+        this.exampleSource = this.options.exampleSource || 'auto';
+        this.englishOnlyFallback = Boolean(this.options.englishOnlyFallback);
+    }
+
+    parseMaxExample() {
+        const raw = this.maxexample;
+        if (raw === '' || raw === null || raw === undefined) return 4;
+        const n = Number(raw);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 4;
+    }
+
+    normalizeSentenceKey(en) {
+        return String(en || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
     highlightWord(text, word) {
@@ -91,6 +106,18 @@ class entr_Google {
         return s.trim();
     }
 
+    // Optional sources must never hold the core translation hostage: past `ms` they resolve
+    // to `fallback`, so the popup shows what is already known instead of timing out whole.
+    withDeadline(promise, ms, fallback) {
+        return new Promise((resolve) => {
+            const timer = setTimeout(() => resolve(fallback), ms);
+            Promise.resolve(promise).then(
+                (value) => { clearTimeout(timer); resolve(value); },
+                () => { clearTimeout(timer); resolve(fallback); }
+            );
+        });
+    }
+
     async findTerm(word) {
         this.word = word;
         const cleaned = (word || '').trim().replace(/^[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]+|[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]+$/g, '');
@@ -123,23 +150,20 @@ class entr_Google {
             }];
         }
 
-        const [trData, enData] = await Promise.all([
-            this.fetchTranslate(cleaned, 'en', 'tr'),
-            this.fetchDictionaryApi(cleaned)
-        ]);
+        const limit = this.parseMaxExample();
+        const isOfflineOnly = this.exampleSource === 'offline-only';
+
+        const builtinPromise = this.withDeadline(this.fetchBuiltinFallback(cleaned), 2000, null);
+        const [trData, enData, builtinData] = isOfflineOnly
+            ? [null, null, await builtinPromise]
+            : await Promise.all([
+                this.fetchTranslate(cleaned, 'en', 'tr'),
+                this.withDeadline(this.fetchDictionaryApi(cleaned), 3000, null),
+                builtinPromise
+            ]);
 
         const expression = (enData && enData.word) ? enData.word : cleaned;
-        const limit = Math.max(Number(this.maxexample) || 4, 1);
-
-        let apiExampleCount = 0;
         const meanings = (enData && enData.meanings) ? enData.meanings.slice(0, 3) : [];
-        for (const meaning of meanings) {
-            apiExampleCount += meaning.examples.slice(0, limit).length;
-        }
-
-        const hasTrExamples = Boolean(trData && trData.examples && trData.examples.length > 0);
-        const needBuiltin = !trData || !(enData && enData.reading) || (apiExampleCount < limit);
-        const builtinData = needBuiltin ? await this.fetchBuiltinFallback(expression) : null;
 
         if (!trData && !enData && !builtinData) return [];
 
@@ -154,10 +178,12 @@ class entr_Google {
             reading = ipa;
         }
 
-        const audios = [
-            `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(expression)}`,
-            `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(expression)}&type=1`
-        ];
+        const audios = isOfflineOnly
+            ? [`tts://${encodeURIComponent(expression)}`]
+            : [
+                `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(expression)}`,
+                `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(expression)}&type=1`
+            ];
 
         const definitions = [];
         const trTerms = [];
@@ -183,66 +209,29 @@ class entr_Google {
             }
         }
 
-        const sentencesToTranslate = [];
-        for (const meaning of meanings) {
-            for (const ex of meaning.examples.slice(0, limit)) {
-                if (this.isQualityExample(ex, '', false) && !sentencesToTranslate.includes(ex)) {
-                    sentencesToTranslate.push(ex);
-                }
-            }
-        }
-
-        const extraPairs = [];
-        if (builtinData && Array.isArray(builtinData.e)) {
-            for (const pair of builtinData.e) {
-                if (extraPairs.length + apiExampleCount >= limit) break;
-                if (pair && this.isQualityExample(pair[0], pair[1], true) && !extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
-                    extraPairs.push(pair);
-                }
-            }
-        }
-
-        if (extraPairs.length + apiExampleCount < limit) {
-            const tatoebaPairs = await this.fetchTatoeba(expression, limit - (extraPairs.length + apiExampleCount));
-            for (const pair of tatoebaPairs) {
-                if (extraPairs.length + apiExampleCount >= limit) break;
-                if (this.isQualityExample(pair[0], pair[1], true) && !extraPairs.some(p => p[0] === pair[0]) && !sentencesToTranslate.includes(pair[0])) {
-                    extraPairs.push(pair);
-                }
-            }
-        }
-
-        const extraTrExamples = [];
-        if (hasTrExamples && extraPairs.length + apiExampleCount < limit) {
-            for (const ex of trData.examples) {
-                if (extraPairs.length + extraTrExamples.length + apiExampleCount >= limit) break;
-                const cleanEx = typeof ex === 'string' ? ex.trim() : '';
-                if (!this.isQualityExample(cleanEx, '', false)) continue;
-                if (!sentencesToTranslate.includes(cleanEx) && !extraPairs.some(p => p[0] === cleanEx)) {
-                    sentencesToTranslate.push(cleanEx);
-                    extraTrExamples.push(cleanEx);
-                }
-            }
-        }
-
-        const translatedMap = await this.translateBatch(sentencesToTranslate);
+        const { apiByMeaning, extraPairs } = limit > 0
+            ? await this.mergePairs({
+                limit,
+                expression,
+                meanings,
+                builtinData,
+                trData,
+                isOfflineOnly,
+                exampleSource: this.exampleSource,
+                englishOnlyFallback: this.englishOnlyFallback
+            })
+            : { apiByMeaning: new Map(), extraPairs: [] };
 
         for (const meaning of meanings) {
             const pos = meaning.pos ? `<span class='pos eng_pos'>${meaning.pos}</span>` : '';
             const def = `<span class='eng_tran'>${this.highlightWord(meaning.definition, expression)}</span>`;
             let html = `${pos}${def}`;
 
-            const validExamples = [];
-            for (const ex of meaning.examples.slice(0, limit)) {
-                const trEx = translatedMap.get(ex) || '';
-                if (this.isQualityExample(ex, trEx, true)) {
-                    validExamples.push([ex, trEx]);
-                }
-            }
+            const validExamples = apiByMeaning.get(meaning) || [];
             if (validExamples.length > 0) {
                 html += '<ul class="sents">';
                 for (const [ex, trEx] of validExamples) {
-                    const trHtml = `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>`;
+                    const trHtml = trEx ? `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>` : '';
                     html += `<li class='sent'><div class='eng_sent'>${this.highlightWord(ex, expression)}</div>${trHtml}</li>`;
                 }
                 html += '</ul>';
@@ -250,18 +239,11 @@ class entr_Google {
             definitions.push(html);
         }
 
-        for (const ex of extraTrExamples) {
-            const trEx = translatedMap.get(ex) || '';
-            if (this.isQualityExample(ex, trEx, true)) {
-                extraPairs.push([ex, trEx]);
-            }
-        }
-
         if (extraPairs.length > 0) {
             let exHtml = '<ul class="sents">';
-            for (const pair of extraPairs.slice(0, limit)) {
+            for (const pair of extraPairs) {
                 const enSent = this.highlightWord(pair[0] || '', expression);
-                const trHtml = `<div class='tr_sent'>${this.highlightTurkish(pair[1], trTerms)}</div>`;
+                const trHtml = pair[1] ? `<div class='tr_sent'>${this.highlightTurkish(pair[1], trTerms)}</div>` : '';
                 exHtml += `<li class='sent'><div class='eng_sent'>${enSent}</div>${trHtml}</li>`;
             }
             exHtml += '</ul>';
@@ -453,6 +435,159 @@ class entr_Google {
         } catch {
             return null;
         }
+    }
+
+    async collectApiPairs(meanings, remaining, seenKeys, englishOnlyFallback) {
+        const apiByMeaning = new Map();
+        if (remaining <= 0 || !Array.isArray(meanings) || meanings.length === 0) {
+            return { apiByMeaning, count: 0 };
+        }
+
+        const candidates = [];
+        for (const meaning of meanings) {
+            for (const ex of meaning.examples || []) {
+                if (!this.isQualityExample(ex, '', false)) continue;
+                const key = this.normalizeSentenceKey(ex);
+                if (!key || seenKeys.has(key)) continue;
+                candidates.push({ meaning, ex, key });
+            }
+        }
+        if (candidates.length === 0) return { apiByMeaning, count: 0 };
+
+        const toTranslate = candidates.slice(0, Math.max(remaining * 2, remaining)).map(c => c.ex);
+        const translatedMap = await this.withDeadline(this.translateBatch(toTranslate), 3500, new Map());
+
+        let count = 0;
+        const englishOnlyQueue = [];
+        for (const item of candidates) {
+            if (count >= remaining) break;
+            if (seenKeys.has(item.key)) continue;
+            const trEx = translatedMap.get(item.ex) || '';
+            if (this.isQualityExample(item.ex, trEx, true)) {
+                seenKeys.add(item.key);
+                if (!apiByMeaning.has(item.meaning)) apiByMeaning.set(item.meaning, []);
+                apiByMeaning.get(item.meaning).push([item.ex, trEx]);
+                count++;
+            } else if (englishOnlyFallback) {
+                englishOnlyQueue.push(item);
+            }
+        }
+
+        return { apiByMeaning, count, englishOnlyQueue };
+    }
+
+    collectOfflinePairs(builtinData, remaining, seenKeys) {
+        const pairs = [];
+        if (remaining <= 0 || !builtinData || !Array.isArray(builtinData.e)) return pairs;
+        for (const pair of builtinData.e) {
+            if (pairs.length >= remaining) break;
+            if (!pair || !this.isQualityExample(pair[0], pair[1], true)) continue;
+            const key = this.normalizeSentenceKey(pair[0]);
+            if (!key || seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            pairs.push([pair[0], pair[1]]);
+        }
+        return pairs;
+    }
+
+    async collectTatoebaPairs(expression, remaining, seenKeys) {
+        if (remaining <= 0) return [];
+        const rawPairs = await this.withDeadline(this.fetchTatoeba(expression, remaining + 2), 2500, []);
+        const pairs = [];
+        for (const pair of rawPairs) {
+            if (pairs.length >= remaining) break;
+            if (!pair || !this.isQualityExample(pair[0], pair[1], true)) continue;
+            const key = this.normalizeSentenceKey(pair[0]);
+            if (!key || seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            pairs.push(pair);
+        }
+        return pairs;
+    }
+
+    async collectTrExamplePairs(trData, remaining, seenKeys, englishOnlyFallback) {
+        const pairs = [];
+        if (remaining <= 0 || !trData || !Array.isArray(trData.examples) || trData.examples.length === 0) return pairs;
+        const candidates = [];
+        for (const ex of trData.examples) {
+            const cleanEx = typeof ex === 'string' ? ex.trim() : '';
+            if (!this.isQualityExample(cleanEx, '', false)) continue;
+            const key = this.normalizeSentenceKey(cleanEx);
+            if (!key || seenKeys.has(key)) continue;
+            candidates.push({ ex: cleanEx, key });
+        }
+        if (candidates.length === 0) return pairs;
+
+        const translatedMap = await this.withDeadline(
+            this.translateBatch(candidates.slice(0, remaining + 2).map(c => c.ex)),
+            3500,
+            new Map()
+        );
+        for (const item of candidates) {
+            if (pairs.length >= remaining) break;
+            if (seenKeys.has(item.key)) continue;
+            const trEx = translatedMap.get(item.ex) || '';
+            if (this.isQualityExample(item.ex, trEx, true) || englishOnlyFallback) {
+                seenKeys.add(item.key);
+                pairs.push([item.ex, this.isQualityExample(item.ex, trEx, true) ? trEx : '']);
+            }
+        }
+        return pairs;
+    }
+
+    async mergePairs({ limit, expression, meanings, builtinData, trData, isOfflineOnly, exampleSource, englishOnlyFallback }) {
+        const seenKeys = new Set();
+        const apiByMeaning = new Map();
+        const extraPairs = [];
+        let total = 0;
+
+        if (isOfflineOnly) {
+            extraPairs.push(...this.collectOfflinePairs(builtinData, limit, seenKeys));
+            return { apiByMeaning, extraPairs };
+        }
+
+        const order = exampleSource === 'offline-first'
+            ? ['offline', 'api', 'tatoeba', 'tr']
+            : ['api', 'offline', 'tatoeba', 'tr'];
+
+        let englishOnlyQueue = [];
+        for (const source of order) {
+            if (total >= limit) break;
+            const remaining = limit - total;
+            if (source === 'api') {
+                const res = await this.collectApiPairs(meanings, remaining, seenKeys, englishOnlyFallback);
+                for (const [m, list] of res.apiByMeaning.entries()) {
+                    apiByMeaning.set(m, list);
+                }
+                total += res.count;
+                if (res.englishOnlyQueue) englishOnlyQueue = res.englishOnlyQueue;
+            } else if (source === 'offline') {
+                const list = this.collectOfflinePairs(builtinData, remaining, seenKeys);
+                extraPairs.push(...list);
+                total += list.length;
+            } else if (source === 'tatoeba') {
+                const list = await this.collectTatoebaPairs(expression, remaining, seenKeys);
+                extraPairs.push(...list);
+                total += list.length;
+            } else if (source === 'tr') {
+                const list = await this.collectTrExamplePairs(trData, remaining, seenKeys, englishOnlyFallback);
+                extraPairs.push(...list);
+                total += list.length;
+            }
+        }
+
+        if (englishOnlyFallback && total < limit && englishOnlyQueue.length > 0) {
+            for (const item of englishOnlyQueue) {
+                if (total >= limit) break;
+                if (seenKeys.has(item.key)) continue;
+                seenKeys.add(item.key);
+                if (!apiByMeaning.has(item.meaning)) apiByMeaning.set(item.meaning, []);
+                apiByMeaning.get(item.meaning).push([item.ex, '']);
+                total++;
+            }
+        }
+
+        return { apiByMeaning, extraPairs };
     }
 
     isQualityExample(en, tr = '', requireTr = true) {

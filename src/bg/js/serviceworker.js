@@ -1,10 +1,12 @@
-/* global Deinflector, Builtin, loadOptions, saveOptions, ODH_DICTIONARY_FETCH_TIMEOUT_MS, odhOk, odhFail, odhSendMessage, odhLog, TO_WORKER, TO_OFFSCREEN, TO_FRONTEND */
+/* global Deinflector, Builtin, loadOptions, saveOptions, ODH_DICTIONARY_FETCH_TIMEOUT_MS, ODH_LOOKUP_INNER_TIMEOUT_MS, setupOffscreenDocument, odhOk, odhFail, odhSendMessage, odhLog, TO_WORKER, TO_OFFSCREEN, TO_FRONTEND */
 class ODHServiceworker {
     constructor() {
 
         this.options = null;
         this.initInFlight = null;
         this.termCache = new Map();
+        this.backendReady = null;
+        this.resolveBackendReady = null;
 
         //setup lemmatizer
         this.deinflector = new Deinflector();
@@ -31,6 +33,21 @@ class ODHServiceworker {
         chrome.tabs.onCreated.addListener((tab) => this.onTabReady(tab.id));
         chrome.tabs.onUpdated.addListener(this.onTabReady.bind(this));
         chrome.commands.onCommand.addListener((command) => this.onCommand(command));
+    }
+
+    // A freshly created offscreen document starts a new sandbox that announces itself with
+    // initBackend; lookups must wait for that, or they hit a sandbox with no dictionaries.
+    armBackendReady() {
+        this.backendReady = new Promise((resolve) => { this.resolveBackendReady = resolve; });
+    }
+
+    // Chrome closes an AUDIO_PLAYBACK offscreen document after ~30s without audio. Without
+    // this check every lookup after that fails until the worker itself restarts.
+    async ensureBackend() {
+        await setupOffscreenDocument('/bg/offscreen.html', () => this.armBackendReady());
+        if (this.backendReady) {
+            await Promise.race([this.backendReady, new Promise((resolve) => setTimeout(resolve, 5000))]);
+        }
     }
 
     async onCommand(command) {
@@ -256,6 +273,7 @@ class ODHServiceworker {
                 console.error('Unable to initialize settings.');
             } finally {
                 this.initInFlight = null;
+                if (this.resolveBackendReady) this.resolveBackendReady();
             }
         })();
         await this.initInFlight;
@@ -267,6 +285,12 @@ class ODHServiceworker {
     // Frontend API
     async frontend_getTranslation(params) {
         let { expression, callback } = params;
+
+        // WHY: a non-string used to throw before the try block and leave the channel open.
+        if (typeof expression !== 'string' || !expression) {
+            callback(odhFail('unknown', 'Missing expression'));
+            return;
+        }
 
         // Fix https://github.com/ninja33/ODH/issues/97
         if (expression.endsWith(".")) {
@@ -282,6 +306,18 @@ class ODHServiceworker {
             console.error('Translation lookup failed:', odhLog('getTranslation', error, error && error.kind));
             callback(odhFail(error && error.kind ? error.kind : 'network', error));
         }
+    }
+
+    // Content scripts pull their settings on load; the broadcast alone misses tabs whose
+    // script was not injected yet, or a worker that woke up with no options in memory.
+    async frontend_getOptions(params) {
+        let { callback } = params;
+        await this.optionsReady;
+        if (!this.options) {
+            callback(odhFail('not-ready', 'Options are not loaded'));
+            return;
+        }
+        callback(odhOk(this.options));
     }
 
     async frontend_playAudio(params) {
@@ -316,9 +352,12 @@ class ODHServiceworker {
     // NOTE: no flags — loading is the caller's condition, and the caller records
     // this.options. Fixups land in place, on the passed options.
     async setupScripts(options) {
+        const ALLOWED = ['entr_Google', 'builtin_entr_Local', 'entr_Tureng'];
         let defaultscripts = ['entr_Google', 'builtin_entr_Local'];
         let newscripts = options.sysscripts || '';
-        const scriptsset = Array.from(new Set(defaultscripts.concat(newscripts.split(',').filter(x => x).map(x => x.trim()))));
+        const scriptsset = Array.from(new Set(
+            defaultscripts.concat(newscripts.split(',').filter(x => x).map(x => x.trim()))
+        )).filter(name => ALLOWED.includes(name));
         let { loaded, failed } = await this.loadScripts(scriptsset);
 
         let namelist = loaded.map(x => x.result.objectname);
@@ -393,7 +432,8 @@ class ODHServiceworker {
             this.termCache.set(cacheKey, cached);
             return cached;
         }
-        const result = await odhSendMessage(TO_OFFSCREEN, {action:'findTerm', params:{expression}});
+        await this.ensureBackend();
+        const result = await odhSendMessage(TO_OFFSCREEN, {action:'findTerm', params:{expression}}, ODH_LOOKUP_INNER_TIMEOUT_MS);
         if (Array.isArray(result) && result.length > 0) {
             if (this.termCache.size >= 100) {
                 const oldestKey = this.termCache.keys().next().value;
@@ -405,6 +445,7 @@ class ODHServiceworker {
     }
 
     async playAudio(url) {
+        await this.ensureBackend();
         return await odhSendMessage(TO_OFFSCREEN, {action:'playAudio', params:{url}});
     }
 }
@@ -475,10 +516,10 @@ importScripts('../../lib/message.js');
 
 // WHY: a failed creation must not become an unhandled rejection at worker startup; the
 // offscreen document is recreated on demand, so only the reason is logged here.
-setupOffscreenDocument('/bg/offscreen.html').catch(error => {
+globalThis.odh_serviceworker = new ODHServiceworker();
+odh_serviceworker.ensureBackend().catch(error => {
     console.error('Unable to create the offscreen document:', error && error.message);
 });
-globalThis.odh_serviceworker = new ODHServiceworker();
 
 // Removing the timer was tried and measured; it stays to keep the established behaviour.
 const keepAlive = () => setInterval(chrome.runtime.getPlatformInfo, 20e3);

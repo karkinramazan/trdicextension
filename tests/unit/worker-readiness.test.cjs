@@ -109,17 +109,17 @@ test('a failed constructor load is logged, leaves options null, and never reject
     assert.equal(fixture.worker.options, null);
 });
 
-test('setupScripts always loads the configured set and fixes up the selection', async () => {
+test('setupScripts always loads the configured whitelist set and fixes up the selection', async () => {
     const fixture = readinessWorker({ options: { services: 'none' } });
     await fixture.worker.optionsReady;
-    const options = { sysscripts: 'synthetic_script', udfscripts: '', dictSelected: 'missing_dictionary' };
+    const options = { sysscripts: 'entr_Tureng,disallowed_script', udfscripts: '', dictSelected: 'missing_dictionary' };
 
     await fixture.worker.setupScripts(options);
 
     // The script set and the namelist are built inside the loaded realm, so they are
     // normalised before comparing.
     assert.equal(fixture.loads.length, 1);
-    assert.deepEqual(Array.from(fixture.loads[0]), ['entr_Google', 'builtin_entr_Local', 'synthetic_script']);
+    assert.deepEqual(Array.from(fixture.loads[0]), ['entr_Google', 'builtin_entr_Local', 'entr_Tureng']);
     assert.equal(options.dictSelected, 'synthetic_dictionary', 'an unloadable selection falls back');
     assert.deepEqual(Array.from(options.dictNamelist), [{ objectname: 'synthetic_dictionary', displayname: 'Synthetic' }]);
     // Pushing the options and saving are the caller's steps, not setupScripts'.
@@ -201,18 +201,18 @@ test('the constructor and the tab broadcast do not wait for dataReady', async ()
 });
 
 test('initBackend loads the scripts of a fresh sandbox and records the applied options', async () => {
-    const fixture = readinessWorker({ options: { services: 'none', sysscripts: 'synthetic_script', udfscripts: '' } });
+    const fixture = readinessWorker({ options: { services: 'none', sysscripts: 'entr_Tureng', udfscripts: '' } });
     await fixture.worker.optionsReady;
 
     const replies = [];
     await fixture.worker.initBackend({ callback: value => replies.push(value) });
 
     assert.equal(fixture.loads.length, 1, 'one round of loading');
-    assert.deepEqual(Array.from(fixture.loads[0]), ['entr_Google', 'builtin_entr_Local', 'synthetic_script']);
+    assert.deepEqual(Array.from(fixture.loads[0]), ['entr_Google', 'builtin_entr_Local', 'entr_Tureng']);
     assert.equal(fixture.saves.length, 1, 'the selection fixups are persisted');
     assert.equal(fixture.pushes.length, 1, 'the options reach the sandbox');
     assert.equal(fixture.worker.initInFlight, null, 'the slot is released');
-    assert.equal(fixture.worker.options.sysscripts, 'synthetic_script', 'the announcement records the applied options');
+    assert.equal(fixture.worker.options.sysscripts, 'entr_Tureng', 'the announcement records the applied options');
     assert.equal(replies.length, 1);
     assert.equal(replies[0].ok, true);
     assert.equal(replies[0].value, null);
@@ -300,15 +300,15 @@ test('a save where every script fails is refused and keeps the stored configurat
 test('the fallback names the dictionary that failed to load', async () => {
     const fixture = readinessWorker({ options: { services: 'none' }, stubScripts: false });
     fixture.worker.loadScript = async name => {
-        if (name === 'broken_script')
+        if (name === 'entr_Tureng')
             throw Object.assign(new Error('synthetic load failure'), { kind: 'network' });
         return { name, result: { objectname: name, displayname: name } };
     };
-    const options = { services: 'none', sysscripts: 'broken_script', udfscripts: '', dictSelected: 'broken_script' };
+    const options = { services: 'none', sysscripts: 'entr_Tureng', udfscripts: '', dictSelected: 'entr_Tureng' };
 
     await fixture.worker.setupScripts(options);
 
-    assert.deepEqual(fixture.notes, ['Dictionary broken_script failed to load, switching to entr_Google']);
+    assert.deepEqual(fixture.notes, ['Dictionary entr_Tureng failed to load, switching to entr_Google']);
 });
 
 test('the fallback names a selection that is no longer configured', async () => {

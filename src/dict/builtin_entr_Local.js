@@ -115,7 +115,10 @@ class builtin_entr_Local {
             }
         }
 
-        const limit = Math.max(Number(this.maxexample) || 4, 1);
+        const parsedMax = Number(this.maxexample);
+        const limit = (this.maxexample !== '' && this.maxexample !== null && Number.isFinite(parsedMax) && parsedMax >= 0)
+            ? Math.floor(parsedMax)
+            : 4;
         if (limit > 0 && Array.isArray(entry.e) && entry.e.length > 0) {
             let exHtml = '<ul class="sents">';
             for (const ex of entry.e.slice(0, limit)) {

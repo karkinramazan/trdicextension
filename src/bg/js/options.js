@@ -34,6 +34,10 @@ async function onSaveClicked(e) {
         options.dictSelected = readSelectValue(document.getElementById('dict'));
         options.monolingual = readSelectValue(document.getElementById('monolingual'));
         options.maxexample = readSelectValue(document.getElementById('maxexample'));
+        const exSourceEl = document.getElementById('example-source');
+        if (exSourceEl) options.exampleSource = readSelectValue(exSourceEl);
+        const enFallbackEl = document.getElementById('english-only-fallback');
+        if (enFallbackEl) options.englishOnlyFallback = enFallbackEl.checked;
 
         let newOptions = await options_api.optionsChanged(options);
         if (!newOptions) {
@@ -73,6 +77,10 @@ async function onReady() {
 
     setSelectValue(document.getElementById('monolingual'), options.monolingual);
     setSelectValue(document.getElementById('maxexample'), options.maxexample);
+    const exSourceEl = document.getElementById('example-source');
+    if (exSourceEl) setSelectValue(exSourceEl, options.exampleSource || 'auto');
+    const enFallbackEl = document.getElementById('english-only-fallback');
+    if (enFallbackEl) enFallbackEl.checked = Boolean(options.englishOnlyFallback);
 
     document.getElementById('saveload').addEventListener('click', onSaveClicked);
     document.getElementById('saveclose').addEventListener('click', onSaveClicked);

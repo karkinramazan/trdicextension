@@ -35,19 +35,12 @@ class Sandbox {
     }
 
     buildScriptURL(name) {
-        let gitbase = 'https://raw.githubusercontent.com/ninja33/ODH/master/src/dict/';
-        let url = name;
-
-        if (!url.includes('://')) {
-            url = '/dict/' + url;
-        } else {
-            //build remote script url with gitbase(https://) if prefix lib:// existing.
-            url = url.includes('lib://') ? gitbase + url.replace('lib://', '') : url;
+        const ALLOWED_SCRIPTS = ['entr_Google', 'builtin_entr_Local', 'entr_Tureng'];
+        const clean = String(name || '').trim().replace(/\.js$/, '');
+        if (!ALLOWED_SCRIPTS.includes(clean)) {
+            throw new Error(`Disallowed dictionary script: ${name}`);
         }
-
-        //add .js suffix if missing.
-        url = url.includes('.js') ? url : url + '.js';
-        return url;
+        return `/dict/${clean}.js`;
     }
 
     async backend_loadScript(params) {

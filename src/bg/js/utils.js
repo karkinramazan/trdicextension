@@ -5,6 +5,8 @@ function sanitizeOptions(options) {
         hotkey: '16', // 0:off , 16:shift, 17:ctrl, 18:alt
         maxexample: '4',
         monolingual: '0', // 0: bilingual 1: monolingual
+        exampleSource: 'auto', // auto | offline-first | offline-only
+        englishOnlyFallback: false,
 
         sysscripts: 'entr_Google,builtin_entr_Local,entr_Tureng',
 
@@ -54,9 +56,9 @@ function localizeHtmlPage() {
 }
 
 let creating; // A global promise to avoid concurrency issues
-async function setupOffscreenDocument(path) {
-    // Check all windows controlled by the service worker to see if one
-    // of them is the offscreen document with the given path
+// Returns true when this call created the document. `onCreating` runs right before creation,
+// so the caller can arm a "backend ready" promise before the new sandbox announces itself.
+async function setupOffscreenDocument(path, onCreating) {
     const offscreenUrl = chrome.runtime.getURL(path);
     const existingContexts = await chrome.runtime.getContexts({
         contextTypes: ['OFFSCREEN_DOCUMENT'],
@@ -64,29 +66,27 @@ async function setupOffscreenDocument(path) {
     });
 
     if (existingContexts.length > 0) {
-        return;
+        return false;
     }
 
-    // create offscreen document
     if (creating) {
         await creating;
-    } else {
-        creating = chrome.offscreen.createDocument({
-            url: path,
-            // WHY: this document really hosts the dictionary sandbox iframe and plays audio;
-            // the reasons must describe that use, and the justification is the text Chrome
-            // shows when it reports an offscreen problem.
-            reasons: ['AUDIO_PLAYBACK', 'IFRAME_SCRIPTING'],
-            justification: 'ODH hosts its dictionary sandbox iframe and plays audio in this document.',
-        });
-        try {
-            await creating;
-        } finally {
-            // WHY: a failed creation used to leave the rejected promise in `creating`, so
-            // every later caller awaited the same stale rejection and could never retry.
-            // Clearing it in finally keeps the single-flight guarantee while letting the
-            // next call try again.
-            creating = null;
-        }
+        return false;
     }
+
+    if (typeof onCreating === 'function') onCreating();
+    creating = chrome.offscreen.createDocument({
+        url: path,
+        // AUDIO_PLAYBACK documents are closed by Chrome after ~30s without audio, so the
+        // worker must re-check (ensureBackend) before every lookup instead of assuming
+        // the document created at startup is still alive.
+        reasons: ['AUDIO_PLAYBACK', 'IFRAME_SCRIPTING'],
+        justification: 'ODH hosts its dictionary sandbox iframe and plays audio in this document.',
+    });
+    try {
+        await creating;
+    } finally {
+        creating = null;
+    }
+    return true;
 }

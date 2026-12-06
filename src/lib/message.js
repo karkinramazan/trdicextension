@@ -31,6 +31,13 @@ const ODH_DEFAULT_REQUEST_TIMEOUT_MS = 8000;
 // the classified reply reaches it instead of the generic 'timeout'.
 const ODH_DICTIONARY_FETCH_TIMEOUT_MS = 6000;
 
+// A lookup is a chain of hops (page -> worker -> offscreen -> sandbox -> network), and a
+// dictionary may make several sequential requests. Each outer hop must outlive the inner
+// one, otherwise the caller gives up while a usable answer is still being built.
+const ODH_LOOKUP_TIMEOUT_MS = 20000;          // page -> worker
+const ODH_LOOKUP_INNER_TIMEOUT_MS = 19000;    // worker -> offscreen
+const ODH_SANDBOX_LOOKUP_TIMEOUT_MS = 18000;  // offscreen -> sandbox
+
 // The deadline both helpers use, and the whole timeout policy in one place, so no call site
 // chooses it. The timer is injected so a test can drive it without waiting.
 // NOTE: this bounds waiting only. It cannot stop a peer that is already stuck, and a request
@@ -57,11 +64,11 @@ function odhWithTimeout(promise, timeoutMs, { setTimer = setTimeout, clearTimer 
 // knows and currently spells out by hand: request.target = '<role>'.
 // A transport that fails before a reply exists is classified as 'network'; a reply that carries
 // a classification keeps it, so a timeout is never flattened into a channel error.
-async function odhSendMessage(target, request) {
+async function odhSendMessage(target, request, timeoutMs = ODH_DEFAULT_REQUEST_TIMEOUT_MS) {
     request.target = target;
     let result;
     try {
-        result = await odhWithTimeout(chrome.runtime.sendMessage(request), ODH_DEFAULT_REQUEST_TIMEOUT_MS);
+        result = await odhWithTimeout(chrome.runtime.sendMessage(request), timeoutMs);
     } catch (error) {
         throw (error && error.kind) ? error : odhError('network', odhErrorMessage(error));
     }
@@ -78,7 +85,7 @@ async function odhSendMessage(target, request) {
 // that fails carries its own kind, a silent peer ends as a timeout, and a synchronous throw
 // means the message itself could not be posted (an unclonable payload, for instance), which is
 // a fault here rather than a broken channel.
-function odhPostMessage(agent, action, params) {
+function odhPostMessage(agent, action, params, timeoutMs = ODH_DEFAULT_REQUEST_TIMEOUT_MS) {
     const reply = new Promise((resolve, reject) => {
         try {
             agent.postMessage(action, params, result => {
@@ -94,5 +101,5 @@ function odhPostMessage(agent, action, params) {
             reject(odhError('handler-error', odhErrorMessage(error)));
         }
     });
-    return odhWithTimeout(reply, ODH_DEFAULT_REQUEST_TIMEOUT_MS);
+    return odhWithTimeout(reply, timeoutMs);
 }

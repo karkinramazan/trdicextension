@@ -84,6 +84,11 @@
     "entr_Tureng": { "message": "Tureng İngilizce<->Türkçe Sözlük" },
     "enen_Collins": { "message": "Collins EN->EN Sözlük" },
     "enen_UrbanDict": { "message": "Urban EN->EN Sözlük" },
+    "lblExampleSource": { "message": "Örnek Kaynağı" },
+    "selExampleAuto": { "message": "Otomatik (Çevrimiçi + Çevrimdışı)" },
+    "selExampleOfflineFirst": { "message": "Önce Çevrimdışı" },
+    "selExampleOfflineOnly": { "message": "Yalnızca Çevrimdışı" },
+    "lblEnglishOnlyFallback": { "message": "Yalnızca İngilizce Örneğe İzin Ver" },
 
     "labelAlignment": { "message": "initial" }
 }

@@ -63,7 +63,17 @@ class Popup {
     }
 
     getRangeRect(point) {
-        return rangeFromPoint(point).getBoundingClientRect();
+        // Prefer the real selection; the caret range at the mouse point can be null or a
+        // zero-size rect, which used to throw or pin the popup to the top-left corner.
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+            const rect = selection.getRangeAt(0).getBoundingClientRect();
+            if (rect.width || rect.height) return rect;
+        }
+        const range = rangeFromPoint(point);
+        const rect = range && range.getBoundingClientRect();
+        if (rect && (rect.width || rect.height)) return rect;
+        return { left: point.x, right: point.x, top: point.y, bottom: point.y, width: 0, height: 0 };
     }
 
     sendMessage(action, params) {
@@ -87,7 +97,7 @@ class Popup {
         // embedding page cannot read or alter the popup document.
         // allow-modals keeps spell.js's prompt() usable. Flags are read when the srcdoc
         // document loads, so the attribute must be set before setContent assigns srcdoc.
-        this.popup.setAttribute('sandbox', 'allow-scripts allow-modals');
+        this.popup.setAttribute('sandbox', 'allow-scripts');
         this.popup.addEventListener('mousedown', (e) => e.stopPropagation());
         this.popup.addEventListener('scroll', (e) => e.stopPropagation());
 

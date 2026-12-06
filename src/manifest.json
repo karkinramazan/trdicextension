@@ -43,16 +43,16 @@
     "sandbox": {
         "pages": ["bg/sandbox/sandbox.html"]
     },
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; object-src 'self'",
+        "sandbox": "sandbox allow-scripts; script-src 'self' 'unsafe-eval'; object-src 'self'"
+    },
     "web_accessible_resources": [
         {
             "resources": [
                 "fg/css/frame.css",
-                "fg/css/spell.css",
                 "fg/js/frame.js",
                 "fg/js/frame_style.js",
-                "fg/js/spell.js",
-                "fg/font/spell-icons.ttf",
-                "fg/font/spell-icons.woff",
                 "fg/img/play.png",
                 "fg/img/load.gif",
                 "fg/img/fail.png",

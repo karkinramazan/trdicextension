@@ -15,7 +15,8 @@ function odhSanitizeHtml(html) {
 }
 
 function odhSanitizeAudioUrl(url) {
-    return (typeof url === 'string' && /^https?:/i.test(url)) ? url : null;
+    // tts:// is the built-in dictionary's own scheme (handled by chrome.tts in the worker).
+    return (typeof url === 'string' && /^(https?|tts):/i.test(url)) ? url : null;
 }
 
 function sanitizeNote(note) {

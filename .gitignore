@@ -1,0 +1,8 @@
+.DS_Store
+tests/.DS_Store
+cikis_v2.json
+src.zip
+work/
+dist/
+__pycache__/
+*.pyc

@@ -5,7 +5,8 @@ class Builtin {
     }
 
     async loadData() {
-        this.dicts['collins'] = await Builtin.loadData('/bg/data/collins.json');
+        // bg/data/collins.json is not shipped; the EN->TR data is the entr/ shards, loaded on
+        // demand by findShardedTerm. Fetching the missing file only produced a 404 per start.
     }
 
     findTerm(dictname, term) {

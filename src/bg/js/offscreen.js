@@ -1,4 +1,4 @@
-/* global Agent, odhOk, odhFail, odhSendMessage, odhPostMessage, TO_WORKER, TO_OFFSCREEN */
+/* global Agent, odhOk, odhFail, odhSendMessage, odhPostMessage, TO_WORKER, TO_OFFSCREEN, ODH_SANDBOX_LOOKUP_TIMEOUT_MS */
 // Actions the worker may ask the offscreen document to hand to the sandbox. playAudio is
 // deliberately absent: the offscreen plays it locally and never forwards it.
 const ODH_SANDBOX_ACTIONS = ['loadScript', 'setScriptsOptions', 'findTerm'];
@@ -12,19 +12,25 @@ class ODHOffscreen {
         window.addEventListener('message', e => this.onSandboxMessage(e));
     }
 
-    playAudio(url) {
+    // Resolves true when playback started, false when it could not (decode failure, or a host
+    // that refuses requests without a Referer). The caller needs the outcome to fall back to
+    // speech synthesis; reporting success unconditionally hid every failed audio request.
+    async playAudio(url) {
         for (const audio of this.audios.values()) {
             audio.pause();
         }
 
         const audio = this.audios.get(url) || new Audio(url);
         audio.currentTime = 0;
-        // WHY: play() returns a promise that rejects when the source cannot be played — a
-        // decode failure, or a host that refuses the request because it wants a Referer we
-        // are not allowed to set. Left unhandled it surfaced in the offscreen console as an
-        // uncaught error and buried the real cause, so report it with the URL that failed.
-        audio.play().catch((error) => console.warn('Audio playback failed:', url, error && error.name));
         this.audios.set(url, audio);
+        try {
+            await audio.play();
+            return true;
+        } catch (error) {
+            console.warn('Audio playback failed:', url, error && error.name);
+            this.audios.delete(url);
+            return false;
+        }
     }
     // message exchange for both servicework and sandbox start from here ...
 
@@ -45,9 +51,9 @@ class ODHOffscreen {
         // the set that may be forwarded to the sandbox. Checked before that set so the two
         // concerns stay independent.
         if (action == 'playAudio') {
-            let { url } = params
-            this.playAudio(url)
-            callback(odhOk(url))
+            let { url } = params;
+            this.playAudio(url).then(played => callback(
+                played ? odhOk(url) : odhFail('handler-error', `Audio playback failed: ${url}`)));
             return true;
         }
 
@@ -59,7 +65,8 @@ class ODHOffscreen {
         // answer is delivered from a continuation rather than from an await inside the handler.
         // odhPostMessage always hands back a settled-safe promise: it catches a synchronous
         // throw from the agent and rejects with it, so nothing escapes this chain.
-        odhPostMessage(this.agent, action, params)
+        odhPostMessage(this.agent, action, params,
+            action === 'findTerm' ? ODH_SANDBOX_LOOKUP_TIMEOUT_MS : undefined)
             .then(result => callback(odhOk(result)))
             .catch(error => callback(odhFail(error && error.kind ? error.kind : 'network', error)));
         return true;

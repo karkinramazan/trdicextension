@@ -105,7 +105,9 @@ class ODHFrontend {
         let result = await frontend_api.getTranslation(expression);
         if (result == null || result.length == 0) return;
         this.notes = this.buildNote(result);
-        this.popup.showNextTo({ x: this.point.x, y: this.point.y, }, await this.renderPopup(this.notes));
+        // WHY: point stays null when the lookup starts before any mouse move.
+        const point = this.point || { x: 0, y: 0 };
+        this.popup.showNextTo({ x: point.x, y: point.y, }, await this.renderPopup(this.notes));
 
     }
 
@@ -169,8 +171,11 @@ class ODHFrontend {
         }
         try {
             const res = await frontend_api.playAudio(url);
-            if (res === null && url.startsWith('tts://')) {
-                this.speakText(decodeURIComponent(url.slice(6)));
+            // null = the remote audio (or tts) failed: fall back to the browser's voice.
+            if (res === null) {
+                this.speakText(url.startsWith('tts://')
+                    ? decodeURIComponent(url.slice(6))
+                    : (note && note.expression));
             }
         } catch {
             this.speakText(note && note.expression);
@@ -236,7 +241,7 @@ class ODHFrontend {
             if (note.audios) {
                 for (const [dindex, audio] of note.audios.entries()) {
                     if (audio)
-                        audiosegment += `<img class="odh-playaudio" data-odh-control="audio" data-nindex="${nindex}" data-dindex="${dindex}" src="${chrome.runtime.getURL('fg/img/play.png')}"/>`;
+                        audiosegment += `<img class="odh-playaudio" role="button" tabindex="0" aria-label="Telaffuzu dinle" data-odh-control="audio" data-nindex="${nindex}" data-dindex="${dindex}" src="${chrome.runtime.getURL('fg/img/play.png')}"/>`;
                 }
             }
             content += `
@@ -251,7 +256,6 @@ class ODHFrontend {
             }
             content += '</div>';
         }
-        content += '<div id="odh-container" class="odh-sentence hidden"></div>';
         return this.popupHeader() + content + this.popupFooter();
     }
 
@@ -261,7 +265,6 @@ class ODHFrontend {
         <html lang="en">
             <head><meta charset="UTF-8"><title></title>
                 <link rel="stylesheet" href="${root+'fg/css/frame.css'}">
-                <link rel="stylesheet" href="${root+'fg/css/spell.css'}">
             </head>
             <body>
             <div class="odh-notes">`;
@@ -278,7 +281,6 @@ class ODHFrontend {
                 <div id="context">${this.sentence}</div>
                 <div id="monolingual">${monolingual}</div>
             </div>
-            <script src="${root+'fg/js/spell.js'}"></script>
             <script src="${root+'fg/js/frame_style.js'}"></script>
             <script src="${root+'fg/js/frame.js'}"></script>
             </body>
@@ -287,4 +289,8 @@ class ODHFrontend {
 }
 
 window.odh_frontend = new ODHFrontend();
-window.frontend_api= new FrontendAPI()
+window.frontend_api = new FrontendAPI();
+// Pull the settings once on load; the worker's broadcast can miss this tab.
+window.frontend_api.getOptions().then((options) => {
+    if (options) window.odh_frontend.api_setFrontendOptions({ options, callback() {} });
+});

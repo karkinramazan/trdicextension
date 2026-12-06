@@ -1,33 +1,112 @@
 /* global api */
+const TURENG_SELECTORS = {
+    rows: '#englishResultsTable tr, .searchResultsTable tr',
+    cells: 'td',
+    link: 'a',
+    pos: 'i'
+};
+
 class entr_Tureng {
     constructor(options) {
-        this.options = options;
+        this.options = options || {};
         this.maxexample = 2;
         this.word = '';
+        this.cache = new Map();
+        this.failures = 0;
+        this.circuitOpenUntil = 0;
     }
 
     async displayName() {
         let locale = await api.locale();
         if (locale.indexOf('tr') != -1) return 'Tureng İngilizce<->Türkçe Sözlük';
-        if (locale.indexOf('CN') != -1) return 'Tureng 英土词典';
-        if (locale.indexOf('TW') != -1) return 'Tureng 英土詞典';
         return 'Tureng EN<->TR Dictionary';
     }
 
     setOptions(options) {
-        this.options = options;
-        this.maxexample = options.maxexample;
+        this.options = options || {};
+        this.maxexample = this.options.maxexample;
+    }
+
+    normalizeWord(word) {
+        return String(word || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 100);
+    }
+
+    cacheSet(key, value) {
+        if (this.cache.has(key)) this.cache.delete(key);
+        else if (this.cache.size >= 100) {
+            const oldest = this.cache.keys().next().value;
+            this.cache.delete(oldest);
+        }
+        this.cache.set(key, value);
+    }
+
+    parseTureng(html, expression) {
+        if (!html || typeof html !== 'string') return [];
+        let doc;
+        try {
+            const parser = new DOMParser();
+            doc = parser.parseFromString(html, 'text/html');
+        } catch {
+            return [];
+        }
+
+        const rows = doc.querySelectorAll(TURENG_SELECTORS.rows);
+        if (!rows || rows.length === 0) return [];
+
+        const T = (node) => (node && node.textContent ? node.textContent.trim() : '');
+        const definitions = [];
+        const seen = new Set();
+        const maxItems = 15;
+
+        for (const row of rows) {
+            const cells = row.querySelectorAll(TURENG_SELECTORS.cells);
+            if (!cells || cells.length < 4) continue;
+
+            const category = T(cells[1]);
+            const sourceLink = cells[2].querySelector(TURENG_SELECTORS.link);
+            const targetLink = cells[3].querySelector(TURENG_SELECTORS.link);
+            const sourceText = T(sourceLink || cells[2]);
+            const targetText = T(targetLink || cells[3]);
+            if (!targetText) continue;
+
+            const posNode = cells[2].querySelector(TURENG_SELECTORS.pos) || cells[3].querySelector(TURENG_SELECTORS.pos);
+            const pos = T(posNode);
+
+            const key = `${category}|${targetText}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            const posHtml = pos ? `<span class='pos'>${pos}</span>` : '';
+            const catHtml = category ? `<span class='cat'>[${category}]</span> ` : '';
+            const srcHtml = sourceText ? `<span class='src'>${sourceText}</span> → ` : '';
+            definitions.push(`${posHtml}${catHtml}${srcHtml}<span class='tr_tran'>${targetText}</span>`);
+
+            if (definitions.length >= maxItems) break;
+        }
+
+        if (definitions.length === 0) return [];
+        return [{
+            css: this.renderCSS(),
+            expression: expression || '',
+            reading: '',
+            definitions,
+            audios: []
+        }];
     }
 
     async findTerm(word) {
         this.word = word;
-        let results = await this.findTureng(word);
+        const normalized = this.normalizeWord(word);
+        if (!normalized) return [];
+
+        let results = await this.findTureng(normalized);
         if (results.length > 0) return results;
 
-        let stems = await api.deinflect(word) || [];
+        const stems = await api.deinflect(normalized) || [];
         for (const stem of stems) {
-            if (stem && stem !== word) {
-                results = await this.findTureng(stem);
+            const normStem = this.normalizeWord(stem);
+            if (normStem && normStem !== normalized) {
+                results = await this.findTureng(normStem);
                 if (results.length > 0) return results;
             }
         }
@@ -35,64 +114,44 @@ class entr_Tureng {
     }
 
     async findTureng(word) {
-        if (!word) return [];
+        const normalized = this.normalizeWord(word);
+        if (!normalized) return [];
 
-        function T(node) {
-            return node ? node.innerText.trim() : '';
+        if (this.cache.has(normalized)) {
+            const cached = this.cache.get(normalized);
+            this.cacheSet(normalized, cached);
+            return cached;
         }
 
-        let url = 'https://tureng.com/tr/turkce-ingilizce/' + encodeURIComponent(word);
-        let doc = '';
-        try {
-            let data = await api.fetch(url);
-            let parser = new DOMParser();
-            doc = parser.parseFromString(data, 'text/html');
-        } catch {
+        if (Date.now() < this.circuitOpenUntil) {
             return [];
         }
 
-        let rows = doc.querySelectorAll('#englishResultsTable tr, .searchResultsTable tr');
-        if (!rows || rows.length === 0) return [];
-
-        let definitions = [];
-        let seen = new Set();
-        let maxItems = 15;
-
-        for (const row of rows) {
-            let cells = row.querySelectorAll('td');
-            if (!cells || cells.length < 4) continue;
-
-            let category = T(cells[1]);
-            let sourceLink = cells[2].querySelector('a');
-            let targetLink = cells[3].querySelector('a');
-            let sourceText = T(sourceLink || cells[2]);
-            let targetText = T(targetLink || cells[3]);
-            if (!targetText) continue;
-
-            let posNode = cells[2].querySelector('i') || cells[3].querySelector('i');
-            let pos = T(posNode);
-
-            let key = `${category}|${targetText}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
-
-            let posHtml = pos ? `<span class='pos'>${pos}</span>` : '';
-            let catHtml = category ? `<span class='cat'>[${category}]</span> ` : '';
-            let srcHtml = sourceText ? `<span class='src'>${sourceText}</span> → ` : '';
-            definitions.push(`${posHtml}${catHtml}${srcHtml}<span class='tr_tran'>${targetText}</span>`);
-
-            if (definitions.length >= maxItems) break;
+        const url = 'https://tureng.com/tr/turkce-ingilizce/' + encodeURIComponent(normalized);
+        let html = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                html = await api.fetch(url);
+                if (html) break;
+            } catch {
+                html = null;
+            }
         }
 
-        if (definitions.length === 0) return [];
+        if (!html) {
+            this.failures++;
+            if (this.failures >= 3) {
+                this.circuitOpenUntil = Date.now() + 60000;
+            }
+            return [];
+        }
 
-        return [{
-            css: this.renderCSS(),
-            expression: word,
-            reading: '',
-            definitions,
-            audios: []
-        }];
+        this.failures = 0;
+        const results = this.parseTureng(html, normalized);
+        if (results.length > 0) {
+            this.cacheSet(normalized, results);
+        }
+        return results;
     }
 
     renderCSS() {
