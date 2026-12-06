@@ -186,21 +186,15 @@ class entr_Google {
         if (trData) {
             if (trData.dict && trData.dict.length > 0) {
                 for (const group of trData.dict) {
-                    const pos = group.pos ? `<span class='pos'>${group.pos}</span>` : '';
-                    const slice = group.terms.slice(0, 6);
-                    trTerms.push(...slice);
-                    definitions.push(`${pos}<span class='tr_tran'>${slice.join(', ')}</span>`);
+                    trTerms.push(...group.terms.slice(0, 6));
                 }
             } else if (trData.translation) {
                 trTerms.push(trData.translation);
-                definitions.push(`<span class='tr_tran'>${trData.translation}</span>`);
             }
         } else if (builtinData && Array.isArray(builtinData.d)) {
             for (const group of builtinData.d) {
-                const pos = group.p ? `<span class='pos'>${group.p}</span>` : '';
                 const list = Array.isArray(group.t) ? group.t : (group.t ? [group.t] : []);
                 trTerms.push(...list);
-                if (list.length > 0) definitions.push(`${pos}<span class='tr_tran'>${list.join(', ')}</span>`);
             }
         }
 

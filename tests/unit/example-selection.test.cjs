@@ -102,7 +102,7 @@ test('2) Translation batch fails -> falls back to offline/Tatoeba instead of dro
     assert.ok(res[0].definitions.join('').includes('green meadow'));
 });
 
-test('3) No internet -> offline builtin definitions and examples still work', async () => {
+test('3) No internet -> offline builtin examples still work without Turkish word meanings', async () => {
     const api = makeApi({
         fetch: async () => null,
         getBuiltin: async () => JSON.stringify({
@@ -116,7 +116,7 @@ test('3) No internet -> offline builtin definitions and examples still work', as
     const dict = new Google({ maxexample: '2' });
     const res = await dict.findTerm('apple');
     assert.equal(res.length, 1);
-    assert.ok(res[0].definitions.join('').includes('elma'));
+    assert.ok(!res[0].definitions.join('').includes('tr_tran'));
     assert.equal(countRenderedExamples(res), 1);
 });
 
@@ -201,19 +201,27 @@ test('6) Duplicate English sentences differing only by case/punctuation are dedu
     assert.equal(countRenderedExamples(res), 2);
 });
 
-test('7) No examples in any source -> definitions still return cleanly', async () => {
+test('7) No examples in any source -> English definitions still return cleanly', async () => {
     const api = makeApi({
-        getBuiltin: async () => JSON.stringify({
-            r: 'ˈæpl',
-            d: [{ p: 'isim', t: ['elma'] }]
-        })
+        fetch: async url => {
+            if (url.includes('api.dictionaryapi.dev')) {
+                return JSON.stringify([{
+                    word: 'apple',
+                    meanings: [{
+                        partOfSpeech: 'noun',
+                        definitions: [{ definition: 'A round fruit with red or green skin.' }]
+                    }]
+                }]);
+            }
+            return null;
+        }
     });
 
     const Google = loadDict('src/dict/entr_Google.js', 'entr_Google', api);
-    const dict = new Google({ maxexample: '4', exampleSource: 'offline-only' });
-    dict.setOptions({ maxexample: '4', exampleSource: 'offline-only' });
+    const dict = new Google({ maxexample: '4', exampleSource: 'auto' });
+    dict.setOptions({ maxexample: '4', exampleSource: 'auto' });
     const res = await dict.findTerm('apple');
     assert.equal(res.length, 1);
     assert.equal(countRenderedExamples(res), 0);
-    assert.ok(res[0].definitions[0].includes('elma'));
+    assert.ok(res[0].definitions[0].includes('round fruit'));
 });
