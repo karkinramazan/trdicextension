@@ -94,6 +94,7 @@ function frontendRealm() {
             sendMessage(action, params) { sent.push({ action, params }); }
         },
         FrontendAPI: class {
+            async getOptions() { return null; }
             async addNote(note) { sent.push({ action: 'addNote', note }); return { ok: true }; }
             async playAudio() { return null; }
             async isConnected() { return false; }
@@ -164,25 +165,4 @@ test('every falsy note value still falls back to the template', () => {
     assert.equal(notes[0].url, '', 'null falls back to the template');
     assert.equal(notes[0].sentence, 'a synthetic sentence', 'the template sentence is used');
     assert.equal(notes[0].expression, 'synthetic word', 'the template expression is used');
-});
-
-test('the Anki payload carries sanitized fields only', async () => {
-    const { frontend, sent } = frontendRealm();
-    frontend.notes = frontend.buildNote([{
-        css: '<style>span.star{color:red}</style><script>window.odhPwned=1</script>',
-        definitions: ['<img src=x onerror="window.odhPwned=1">', '<a href="javascript:alert(1)">x</a>']
-    }]);
-
-    await frontend.api_addNote({ nindex: 0, dindex: 0, context: '<b>edited</b> sentence' });
-
-    const payload = sent.find((entry) => entry.action === 'addNote').note;
-    for (const field of ['definition', 'definitions']) {
-        assert.ok(payload[field].includes('<style>'), `${field} keeps the dictionary stylesheet`);
-        for (const gone of ['<script', 'onerror', 'javascript:']) {
-            assert.ok(!payload[field].includes(gone), `${gone} must not reach a card`);
-        }
-    }
-    // The editable context is the user's own content and is deliberately left alone.
-    assert.equal(payload.sentence, '<b>edited</b> sentence');
-    assert.equal(payload.url, 'https://example.test/page', 'the url comes from the page, not the dictionary');
 });

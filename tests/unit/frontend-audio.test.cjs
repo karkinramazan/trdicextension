@@ -30,7 +30,7 @@ function frontendFixture({ play } = {}) {
         window: { addEventListener: () => { } },
         chrome: { runtime: { onMessage: { addListener: () => { } }, getURL: (path) => `chrome-extension://synthetic/${path}` } },
         Popup: class { },
-        FrontendAPI: class { }
+        FrontendAPI: class { async getOptions() { return null; } }
     };
 
     // frontend.js ends by assigning itself to `window`, which is the stub above rather than

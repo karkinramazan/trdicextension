@@ -1,11 +1,4 @@
 /* global api */
-const TURENG_SELECTORS = {
-    rows: '#englishResultsTable tr, .searchResultsTable tr',
-    cells: 'td',
-    link: 'a',
-    pos: 'i'
-};
-
 class entr_Tureng {
     constructor(options) {
         this.options = options || {};
@@ -14,6 +7,12 @@ class entr_Tureng {
         this.cache = new Map();
         this.failures = 0;
         this.circuitOpenUntil = 0;
+        this.selectors = {
+            rows: '#englishResultsTable tr, .searchResultsTable tr',
+            cells: 'td',
+            link: 'a',
+            pos: 'i'
+        };
     }
 
     async displayName() {
@@ -50,7 +49,7 @@ class entr_Tureng {
             return [];
         }
 
-        const rows = doc.querySelectorAll(TURENG_SELECTORS.rows);
+        const rows = doc.querySelectorAll(this.selectors.rows);
         if (!rows || rows.length === 0) return [];
 
         const T = (node) => (node && node.textContent ? node.textContent.trim() : '');
@@ -59,17 +58,17 @@ class entr_Tureng {
         const maxItems = 15;
 
         for (const row of rows) {
-            const cells = row.querySelectorAll(TURENG_SELECTORS.cells);
+            const cells = row.querySelectorAll(this.selectors.cells);
             if (!cells || cells.length < 4) continue;
 
             const category = T(cells[1]);
-            const sourceLink = cells[2].querySelector(TURENG_SELECTORS.link);
-            const targetLink = cells[3].querySelector(TURENG_SELECTORS.link);
+            const sourceLink = cells[2].querySelector(this.selectors.link);
+            const targetLink = cells[3].querySelector(this.selectors.link);
             const sourceText = T(sourceLink || cells[2]);
             const targetText = T(targetLink || cells[3]);
             if (!targetText) continue;
 
-            const posNode = cells[2].querySelector(TURENG_SELECTORS.pos) || cells[3].querySelector(TURENG_SELECTORS.pos);
+            const posNode = cells[2].querySelector(this.selectors.pos) || cells[3].querySelector(this.selectors.pos);
             const pos = T(posNode);
 
             const key = `${category}|${targetText}`;

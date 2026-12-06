@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage 1 deterministic repair of unbalanced parentheses and duplicates in d[].t."""
 import json
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +13,22 @@ BACKUP_DIR = ROOT / "work" / "backup" / f"repair_defs_{datetime.now().strftime('
 
 def paren_balance(text: str) -> int:
     return text.count("(") - text.count(")")
+
+
+def clean_stray_parens(text: str) -> str:
+    s = re.sub(r"\s+", " ", text).strip()
+    # Fix "(mim.) )..." -> "(mim.) ..."
+    s = re.sub(r"(\([^)]+\))\s*\)", r"\1 ", s).strip()
+    # Remove unmatched extra closing parens from the end
+    while paren_balance(s) < 0 and s.endswith(")"):
+        s = s[:-1].strip()
+    # Remove orphan opening paren with no content after it (e.g. "(Not" or "foo (")
+    if paren_balance(s) > 0:
+        s = re.sub(r"\(\s*$", "", s).strip()
+    # If still one unclosed '(' in a short trailing/leading tag, close it cleanly if safe
+    if paren_balance(s) == 1 and re.match(r"^\([^()]{2,25}$", s):
+        s = s + ")"
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def repair_list(items: list[str]) -> tuple[list[str], int]:
@@ -31,7 +48,9 @@ def repair_list(items: list[str]) -> tuple[list[str], int]:
                 cur = f"{cur}, {nxt}"
                 bal = paren_balance(cur)
                 merged_count += 1
-        out.append(cur)
+        cur = clean_stray_parens(cur)
+        if cur:
+            out.append(cur)
         i += 1
 
     # Deduplicate preserving order

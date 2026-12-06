@@ -2,6 +2,7 @@
 tests/.DS_Store
 cikis_v2.json
 src.zip
+node_modules/
 work/
 dist/
 __pycache__/

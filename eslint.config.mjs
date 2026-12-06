@@ -6,7 +6,7 @@ import globals from 'globals';
 const classicExports = {
     'src/lib/agent.js': ['Agent'],
     'src/lib/envelope.js': ['odhErrorMessage', 'odhLog', 'odhError', 'odhOk', 'odhFail', 'odhIsEnvelope', 'odhUnwrap'],
-    'src/lib/message.js': ['ODH_DEFAULT_REQUEST_TIMEOUT_MS', 'ODH_DICTIONARY_FETCH_TIMEOUT_MS', 'odhWithTimeout', 'odhSendMessage', 'odhPostMessage', 'TO_WORKER', 'TO_OFFSCREEN', 'TO_FRONTEND'],
+    'src/lib/message.js': ['ODH_DEFAULT_REQUEST_TIMEOUT_MS', 'ODH_DICTIONARY_FETCH_TIMEOUT_MS', 'ODH_LOOKUP_TIMEOUT_MS', 'ODH_LOOKUP_INNER_TIMEOUT_MS', 'ODH_SANDBOX_LOOKUP_TIMEOUT_MS', 'odhWithTimeout', 'odhSendMessage', 'odhPostMessage', 'TO_WORKER', 'TO_OFFSCREEN', 'TO_FRONTEND'],
     'src/lib/sanitize.js': ['sanitizeNote', 'odhSanitizeHtml', 'odhSanitizeAudioUrl'],
     'src/fg/js/frame_style.js': ['filterDictionaryStyles'],
     'src/bg/js/ankiconnect.js': ['Ankiconnect'],
@@ -97,6 +97,10 @@ export default [
     {
         files: ['eslint.config.mjs'],
         languageOptions: { globals: globals.nodeBuiltin, sourceType: 'module' }
+    },
+    {
+        files: ['scripts/**/*.mjs'],
+        languageOptions: { globals: globals.node, sourceType: 'module' }
     },
     {
         files: ['tests/**/*.cjs'],

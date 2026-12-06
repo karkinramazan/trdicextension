@@ -1,4 +1,4 @@
-/* global Deinflector, Builtin, loadOptions, saveOptions, ODH_DICTIONARY_FETCH_TIMEOUT_MS, ODH_LOOKUP_INNER_TIMEOUT_MS, setupOffscreenDocument, odhOk, odhFail, odhSendMessage, odhLog, TO_WORKER, TO_OFFSCREEN, TO_FRONTEND */
+/* global Deinflector, Builtin, loadOptions, saveOptions, ODH_DICTIONARY_FETCH_TIMEOUT_MS, ODH_LOOKUP_INNER_TIMEOUT_MS, odhOk, odhFail, odhSendMessage, odhLog, TO_WORKER, TO_OFFSCREEN, TO_FRONTEND */
 class ODHServiceworker {
     constructor() {
 
@@ -517,7 +517,7 @@ importScripts('../../lib/message.js');
 // WHY: a failed creation must not become an unhandled rejection at worker startup; the
 // offscreen document is recreated on demand, so only the reason is logged here.
 globalThis.odh_serviceworker = new ODHServiceworker();
-odh_serviceworker.ensureBackend().catch(error => {
+globalThis.odh_serviceworker.ensureBackend().catch(error => {
     console.error('Unable to create the offscreen document:', error && error.message);
 });
 
