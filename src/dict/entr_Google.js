@@ -171,12 +171,7 @@ class entr_Google {
             ? enData.reading
             : (builtinData && builtinData.r ? `[${builtinData.r}]` : '');
         const trPron = this.ipaToTurkish(ipa);
-        let reading = '';
-        if (ipa && trPron) {
-            reading = `${ipa} · okunuş: ${trPron}`;
-        } else if (ipa) {
-            reading = ipa;
-        }
+        const reading = trPron ? `okunuş: ${trPron}` : '';
 
         const audios = isOfflineOnly
             ? [`tts://${encodeURIComponent(expression)}`]
