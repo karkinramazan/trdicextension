@@ -1,6 +1,6 @@
 /* global Popup, rangeFromPoint, TextSourceRange, selectedText, isEmpty, getSentence, isValidElement, sanitizeNote */
 // Actions the popup frame may ask the content script to perform.
-const ODH_FRAME_ACTIONS = ['playAudio', 'playSound'];
+const ODH_FRAME_ACTIONS = ['playAudio', 'playSound', 'closePopup'];
 
 class ODHFrontend {
 
@@ -152,6 +152,12 @@ class ODHFrontend {
         }
     }
 
+    api_closePopup() {
+        if (this.popup && typeof this.popup.hide === 'function') {
+            this.popup.hide();
+        }
+    }
+
     speakText(text) {
         if (!text || typeof window.speechSynthesis === 'undefined') return;
         window.speechSynthesis.cancel();
@@ -240,13 +246,15 @@ class ODHFrontend {
             let audiosegment = '';
             if (note.audios) {
                 for (const [dindex, audio] of note.audios.entries()) {
-                    if (audio)
-                        audiosegment += `<img class="odh-playaudio" role="button" tabindex="0" aria-label="Telaffuzu dinle" data-odh-control="audio" data-nindex="${nindex}" data-dindex="${dindex}" src="${chrome.runtime.getURL('fg/img/play.png')}"/>`;
+                    if (audio) {
+                        audiosegment += `<button type="button" class="odh-playaudio" aria-label="Telaffuzu dinle" title="Telaffuzu dinle" data-odh-control="audio" data-nindex="${nindex}" data-dindex="${dindex}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg></button>`;
+                    }
                 }
             }
+            const closeBtn = nindex === 0 ? '<button type="button" class="odh-close" aria-label="Kapat" title="Kapat">×</button>' : '';
             content += `
                 <div class="odh-headsection">
-                    <span class="odh-audios">${audiosegment}</span>
+                    <span class="odh-audios">${audiosegment}${closeBtn}</span>
                     <span class="odh-expression">${note.expression}</span>
                     <span class="odh-reading">${note.reading}</span>
                     <span class="odh-extra">${note.extrainfo}</span>

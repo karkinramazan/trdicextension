@@ -9,96 +9,99 @@
 </head>
 
 <body>
-    <div class='container'>
+    <div class="container">
         <form>
             <div class="grouppanel">
                 <div class="grouptitle">
                     <span data-i18n="grpGeneral">General Options</span>
                 </div>
-                <div class="leftpanel">
-                    <label data-i18n="lblEnabled">Enable/Disable</label>
-                    <div class="enabled">
-                        <input type="checkbox" value=true id="enabled">
-                        <label for="enabled"></label>
+                <div class="grid-2col">
+                    <div class="field-row">
+                        <label data-i18n="lblEnabled">Enable/Disable</label>
+                        <div class="enabled">
+                            <input type="checkbox" value=true id="enabled">
+                            <label for="enabled"></label>
+                        </div>
                     </div>
-                    <label data-i18n="lblMouseselection">Mouse Selection</label>
-                    <div class="enabled">
-                        <input type="checkbox" value=true id="mouseselection">
-                        <label for="mouseselection"></label>
+                    <div class="field-row">
+                        <label data-i18n="lblHotkey">AutoSel. HotKey</label>
+                        <select id="hotkey">
+                            <option value="0">Off</option>
+                            <option value="16">Shift</option>
+                            <option value="17">Ctrl</option>
+                            <option value="18">Alt</option>
+                        </select>
+                    </div>
+                    <div class="field-row">
+                        <label data-i18n="lblMouseselection">Mouse Selection</label>
+                        <div class="enabled">
+                            <input type="checkbox" value=true id="mouseselection">
+                            <label for="mouseselection"></label>
+                        </div>
                     </div>
                 </div>
-                <div class="rightpanel">
-                    <label data-i18n="lblHotkey">AutoSel. HotKey</label>
-                    <select id="hotkey">
-                        <option value="0">Off</option>
-                        <option value="16">Shift</option>
-                        <option value="17">Ctrl</option>
-                        <option value="18">Alt</option>
-                    </select>
-                </div>
-                <div class="clearfix"></div>
             </div>
 
             <div class="grouppanel">
                 <div class="grouptitle">
                     <span data-i18n="grpDictionary">Dictionary Options</span>
                 </div>
-                <div class="crosspanel">
-                    <label for="dict" data-i18n="lblCurrentDict">Dictionary</label>
-                    <select id="dict" class="col-3x"></select>
-                </div>
-                <hr>
-                <div class="leftpanel">
-                    <label data-i18n="lblLingualType">Mono/Bilingual Dict.</label>
-                    <select id="monolingual">
-                        <option value="0" data-i18n="selBilingual">Bilingual</option>
-                        <option value="1" data-i18n="selMonolingual">Monolingual</option>
-                    </select>
-                </div>
-                <div class="rightpanel">
-                    <label data-i18n="lblMaxExample">Max. Example #</label>
-                    <select id="maxexample">
-                        <option value="0">0</option>
-                        <option value="1">1</option>
-                        <option value="2">2</option>
-                        <option value="4">4</option>
-                    </select>
-                </div>
-                <div class="clearfix"></div>
-                <hr>
-                <div class="leftpanel">
-                    <label for="example-source" data-i18n="lblExampleSource">Example Source</label>
-                    <select id="example-source">
-                        <option value="auto" data-i18n="selExampleAuto">Auto (Online + Offline)</option>
-                        <option value="offline-first" data-i18n="selExampleOfflineFirst">Offline First</option>
-                        <option value="offline-only" data-i18n="selExampleOfflineOnly">Offline Only</option>
-                    </select>
-                </div>
-                <div class="rightpanel">
-                    <label for="english-only-fallback" data-i18n="lblEnglishOnlyFallback">English-only Fallback</label>
-                    <div class="enabled">
-                        <input type="checkbox" value=true id="english-only-fallback">
-                        <label for="english-only-fallback"></label>
+                <div class="grid-single">
+                    <div class="field-row">
+                        <label for="dict" data-i18n="lblCurrentDict">Dictionary</label>
+                        <select id="dict" class="col-3x"></select>
                     </div>
                 </div>
-                <div class="clearfix"></div>
-            </div>
-        </form>
-        <hr>
-        <div class="grouppannel">
-            <div class="leftpanel" style="border-right:initial">
-                <label class="button" id="saveload" data-i18n="btnSaveLoad">Save and Load</label>
-                <div class="gifs">
-                    <span class="gif" id="gif-load"><img src="/fg/img/load.gif" alt=""></span>
-                    <span class="gif" id="gif-good"><img src="/fg/img/good.png" alt=""></span>
-                    <span class="gif" id="gif-fail"><img src="/fg/img/fail.png" alt=""></span>
+                <hr>
+                <div class="grid-2col">
+                    <div class="field-row">
+                        <label data-i18n="lblLingualType">Mono/Bilingual Dict.</label>
+                        <select id="monolingual">
+                            <option value="0" data-i18n="selBilingual">Bilingual</option>
+                            <option value="1" data-i18n="selMonolingual">Monolingual</option>
+                        </select>
+                    </div>
+                    <div class="field-row">
+                        <label data-i18n="lblMaxExample">Max. Example #</label>
+                        <select id="maxexample">
+                            <option value="0">0</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="4">4</option>
+                        </select>
+                    </div>
+                    <div class="field-row">
+                        <label for="example-source" data-i18n="lblExampleSource">Example Source</label>
+                        <select id="example-source">
+                            <option value="auto" data-i18n="selExampleAuto">Auto (Online + Offline)</option>
+                            <option value="offline-first" data-i18n="selExampleOfflineFirst">Offline First</option>
+                            <option value="offline-only" data-i18n="selExampleOfflineOnly">Offline Only</option>
+                        </select>
+                    </div>
+                    <div class="field-row">
+                        <label for="english-only-fallback" data-i18n="lblEnglishOnlyFallback">English-only Fallback</label>
+                        <div class="enabled">
+                            <input type="checkbox" value=true id="english-only-fallback">
+                            <label for="english-only-fallback"></label>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="rightpanel">
-                <label class="button" id="saveclose" data-i18n="btnSaveClose">Save and Close</label>
-                <label class="button" id="close" data-i18n="btnClose">Close</label>
+        </form>
+
+        <div class="actions-bar">
+            <div class="actions-left">
+                <label class="button primary" id="saveload" data-i18n="btnSaveLoad">Save and Load</label>
+                <span class="gifs">
+                    <span class="gif badge-load" id="gif-load">…</span>
+                    <span class="gif badge-good" id="gif-good">✓</span>
+                    <span class="gif badge-fail" id="gif-fail">!</span>
+                </span>
             </div>
-            <div class="clearfix"></div>
+            <div class="actions-right">
+                <label class="button" id="saveclose" data-i18n="btnSaveClose">Save and Close</label>
+                <label class="button ghost" id="close" data-i18n="btnClose">Close</label>
+            </div>
         </div>
     </div>
 

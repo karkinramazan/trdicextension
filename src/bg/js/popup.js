@@ -14,12 +14,18 @@ function populateDictionary(dicts) {
     dicts.forEach(item => dict.append(new Option(item.displayname, item.objectname)));
 }
 
+function updateStatusDot(enabled) {
+    const dot = document.getElementById('status-dot');
+    if (dot && dot.classList) dot.classList.toggle('active', Boolean(enabled));
+}
+
 async function onOptionChanged() {
     document.getElementById('save-status').textContent = '';
     try {
         let options = await loadOptions();
 
         options.enabled = document.getElementById('enabled').checked;
+        updateStatusDot(options.enabled);
         options.mouseselection = document.getElementById('mouseselection').checked;
         options.hotkey = readSelectValue(document.getElementById('hotkey'));
         options.dictSelected = readSelectValue(document.getElementById('dict'));
@@ -45,6 +51,7 @@ async function onReady() {
     localizeHtmlPage();
     let options = await loadOptions();
     document.getElementById('enabled').checked = options.enabled;
+    updateStatusDot(options.enabled);
     document.getElementById('mouseselection').checked = options.mouseselection;
     setSelectValue(document.getElementById('hotkey'), options.hotkey);
     populateDictionary(options.dictNamelist);

@@ -7,6 +7,8 @@ body {
   color: #111827;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 .odh-notes {
@@ -17,12 +19,12 @@ body {
   line-height: 1.55;
   min-height: 1.5em;
   overflow-y: auto;
-  padding: 14px 16px;
+  padding: 14px 16px 16px;
   box-sizing: border-box;
 }
 
 .odh-note {
-  margin: 0 0 10px 0;
+  margin: 0 0 12px 0;
   padding: 0;
 }
 
@@ -31,44 +33,46 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px 0;
+  margin: 0 0 8px 0;
   padding: 0 0 10px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .odh-expression {
-  font-size: 1.35em;
+  font-size: 1.38em;
   font-weight: 700;
-  color: #111827;
+  color: #0f172a;
   letter-spacing: -0.02em;
 }
 
 .odh-reading {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, sans-serif;
-  font-size: 0.8em;
-  color: #374151;
-  background-color: #f3f4f6;
+  font-size: 0.78em;
+  color: #475569;
+  background-color: #f1f5f9;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 999px;
   display: inline-block;
 }
 
 .odh-extra {
   font-size: 0.85em;
-  color: #6b7280;
+  color: #64748b;
   display: inline-block;
 }
 
 .odh-definition,
 .odh-sentence {
   display: block;
-  background-color: #ffffff;
-  border: 1px solid #eceef2;
-  border-radius: 10px;
-  padding: 9px 12px;
-  margin-top: 7px;
+  padding: 9px 2px;
+  border-bottom: 1px solid #f1f5f9;
   word-wrap: break-word;
   overflow: auto;
+}
+
+.odh-definition:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
 }
 
 #odh-context {
@@ -107,20 +111,55 @@ body {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   order: 10;
 }
 
-.odh-playaudio {
+.odh-playaudio,
+.odh-close {
+  appearance: none;
+  border: 1px solid #e2e8f0;
   cursor: pointer;
-  padding: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: 8px;
-  background-color: #f3f4f6;
-  transition: background-color 0.15s ease;
+  background-color: #f8fafc;
+  color: #0f766e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
 }
 
-.odh-playaudio:hover {
-  background-color: #e5e7eb;
+.odh-playaudio svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.odh-playaudio:hover,
+.odh-close:hover {
+  background-color: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.odh-playaudio:active,
+.odh-close:active {
+  transform: scale(0.94);
+}
+
+.odh-close {
+  color: #64748b;
+  font-size: 16px;
+  line-height: 1;
+  order: 11;
+}
+
+.odh-close:hover {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 
 .odh-playsound {

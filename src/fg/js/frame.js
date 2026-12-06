@@ -36,9 +36,19 @@ function registerHiddenClass() {
     }
 }
 
+function registerCloseLinks() {
+    for (const btn of document.getElementsByClassName('odh-close')) {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            window.parent.postMessage({ action: 'closePopup', params: {} }, '*');
+        });
+    }
+}
+
 function onDomContentLoaded() {
     // Her adım ayrı korunur: biri hata verse bile diğerleri çalışır.
-    for (const step of [filterDictionaryStyles, registerAudioLinks, registerSoundLinks, registerHiddenClass]) {
+    for (const step of [filterDictionaryStyles, registerAudioLinks, registerSoundLinks, registerHiddenClass, registerCloseLinks]) {
         try {
             step();
         } catch (error) {
