@@ -225,3 +225,43 @@ test('7) No examples in any source -> English definitions still return cleanly',
     assert.equal(countRenderedExamples(res), 0);
     assert.ok(res[0].definitions[0].includes('round fruit'));
 });
+
+test('8) Simplifies long Wiktionary definitions and prefers concise local learner English defs', async () => {
+    const api = makeApi({
+        fetch: async url => {
+            if (url.includes('api.dictionaryapi.dev')) {
+                return JSON.stringify([{
+                    word: 'abandon',
+                    meanings: [{
+                        partOfSpeech: 'verb',
+                        definitions: [
+                            { definition: '(transitive, archaic or literary) To cease to support or look after someone or something completely; to desert or leave behind permanently in distress (especially in times of danger).' },
+                            { definition: 'To leave behind or give up completely.' }
+                        ]
+                    }]
+                }]);
+            }
+            return null;
+        }
+    });
+
+    const Google = loadDict('src/dict/entr_Google.js', 'entr_Google', api);
+    const dict = new Google({ maxexample: '0', exampleSource: 'auto' });
+    dict.setOptions({ maxexample: '0', exampleSource: 'auto' });
+    const res = await dict.findTerm('abandon');
+    assert.equal(res.length, 1);
+    assert.ok(res[0].definitions[0].includes('To leave behind or give up completely.'));
+
+    // When concise local Oxford/cikis_v2 English definition exists, prefer it.
+    const apiWithLocal = makeApi({
+        getBuiltin: async () => JSON.stringify({
+            en: [{ p: 'fiil', d: 'Cease to support or look after' }],
+            d: [{ p: 'fiil', t: ['terk etmek'] }]
+        })
+    });
+    const GoogleLocal = loadDict('src/dict/entr_Google.js', 'entr_Google', apiWithLocal);
+    const dictLocal = new GoogleLocal({ maxexample: '0', exampleSource: 'offline-only' });
+    dictLocal.setOptions({ maxexample: '0', exampleSource: 'offline-only' });
+    const resLocal = await dictLocal.findTerm('abandon');
+    assert.ok(resLocal[0].definitions[0].includes('Cease to support or look after'));
+});

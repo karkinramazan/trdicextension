@@ -211,26 +211,41 @@ class entr_Google {
             })
             : { apiByMeaning: new Map(), extraPairs: [] };
 
-        for (const meaning of meanings) {
-            const pos = meaning.pos ? `<span class='pos eng_pos'>${meaning.pos}</span>` : '';
-            const def = `<span class='eng_tran'>${this.highlightWord(meaning.definition, expression)}</span>`;
-            let html = `${pos}${def}`;
-
-            const validExamples = apiByMeaning.get(meaning) || [];
-            if (validExamples.length > 0) {
-                html += '<ul class="sents">';
-                for (const [ex, trEx] of validExamples) {
-                    const trHtml = trEx ? `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>` : '';
-                    html += `<li class='sent'><div class='eng_sent'>${this.highlightWord(ex, expression)}</div>${trHtml}</li>`;
-                }
-                html += '</ul>';
+        const hasLocalEn = Boolean(builtinData && Array.isArray(builtinData.en) && builtinData.en.length > 0);
+        if (hasLocalEn) {
+            for (const item of builtinData.en.slice(0, 3)) {
+                if (!item || !item.d) continue;
+                const pos = item.p ? `<span class='pos eng_pos'>${item.p}</span>` : '';
+                const def = `<span class='eng_tran'>${this.highlightWord(item.d, expression)}</span>`;
+                definitions.push(`${pos}${def}`);
             }
-            definitions.push(html);
+            for (const meaning of meanings) {
+                for (const pair of (apiByMeaning.get(meaning) || [])) {
+                    extraPairs.push(pair);
+                }
+            }
+        } else {
+            for (const meaning of meanings) {
+                const pos = meaning.pos ? `<span class='pos eng_pos'>${meaning.pos}</span>` : '';
+                const def = `<span class='eng_tran'>${this.highlightWord(meaning.definition, expression)}</span>`;
+                let html = `${pos}${def}`;
+
+                const validExamples = apiByMeaning.get(meaning) || [];
+                if (validExamples.length > 0) {
+                    html += '<ul class="sents">';
+                    for (const [ex, trEx] of validExamples) {
+                        const trHtml = trEx ? `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>` : '';
+                        html += `<li class='sent'><div class='eng_sent'>${this.highlightWord(ex, expression)}</div>${trHtml}</li>`;
+                    }
+                    html += '</ul>';
+                }
+                definitions.push(html);
+            }
         }
 
         if (extraPairs.length > 0) {
             let exHtml = '<ul class="sents">';
-            for (const pair of extraPairs) {
+            for (const pair of extraPairs.slice(0, limit)) {
                 const enSent = this.highlightWord(pair[0] || '', expression);
                 const trHtml = pair[1] ? `<div class='tr_sent'>${this.highlightTurkish(pair[1], trTerms)}</div>` : '';
                 exHtml += `<li class='sent'><div class='eng_sent'>${enSent}</div>${trHtml}</li>`;
@@ -390,7 +405,7 @@ class entr_Google {
                     }
                     const pos = m.partOfSpeech || '';
                     if (!Array.isArray(m.definitions) || m.definitions.length === 0) continue;
-                    const first = m.definitions[0];
+                    const bestDef = this.pickSimpleDefinition(m.definitions);
                     const examples = [];
                     for (const d of m.definitions) {
                         if (d.example) examples.push(d.example);
@@ -407,7 +422,7 @@ class entr_Google {
                     }
                     meanings.push({
                         pos,
-                        definition: first.definition || '',
+                        definition: bestDef,
                         examples
                     });
                 }
@@ -424,6 +439,33 @@ class entr_Google {
         } catch {
             return null;
         }
+    }
+
+    simplifyEnglishDef(text) {
+        if (!text || typeof text !== 'string') return '';
+        let s = text.replace(/\s+/g, ' ').trim();
+        s = s.replace(/^(?:\[[^\]]+\]|\([^)]+\))\s*/, '').trim();
+        s = s.replace(/\s*\((?:=|especially|often|used|e\.g\.|for example)[^)]*\)/gi, '').trim();
+        if (s.includes(';')) {
+            const first = s.split(';')[0].trim();
+            if (first.length >= 18) s = first;
+        }
+        if (s.length > 100) {
+            const cut = s.slice(0, 98).replace(/\s+\S*$/, '').replace(/[,;:]+$/, '');
+            s = cut.length >= 20 ? `${cut}…` : `${s.slice(0, 97)}…`;
+        }
+        return s;
+    }
+
+    pickSimpleDefinition(definitions) {
+        const cleaned = definitions
+            .slice(0, 5)
+            .map(d => this.simplifyEnglishDef(d && d.definition))
+            .filter(Boolean);
+        if (cleaned.length === 0) return '';
+        const clear = cleaned.filter(d => d.length >= 18);
+        const pool = clear.length > 0 ? clear : cleaned;
+        return pool.reduce((a, b) => (a.length <= b.length ? a : b));
     }
 
     async collectApiPairs(meanings, remaining, seenKeys, englishOnlyFallback) {

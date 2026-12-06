@@ -56,6 +56,13 @@ def main() -> int:
                             or not isinstance(pair[1], str)
                         ):
                             errors.append(f"{shard_path.name}[{word}].e[{idx}]: invalid [en, tr] pair")
+            if "en" in entry:
+                if not isinstance(entry["en"], list):
+                    errors.append(f"{shard_path.name}[{word}]: 'en' must be list")
+                else:
+                    for idx, item in enumerate(entry["en"]):
+                        if not isinstance(item, dict) or not isinstance(item.get("d"), str):
+                            errors.append(f"{shard_path.name}[{word}].en[{idx}]: invalid en def")
             if len(errors) >= 50:
                 break
 
