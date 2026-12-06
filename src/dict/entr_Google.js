@@ -213,7 +213,7 @@ class entr_Google {
 
         const hasLocalEn = Boolean(builtinData && Array.isArray(builtinData.en) && builtinData.en.length > 0);
         if (hasLocalEn) {
-            for (const item of builtinData.en.slice(0, 3)) {
+            for (const item of builtinData.en.slice(0, 1)) {
                 if (!item || !item.d) continue;
                 const pos = item.p ? `<span class='pos eng_pos'>${item.p}</span>` : '';
                 const def = `<span class='eng_tran'>${this.highlightWord(item.d, expression)}</span>`;
@@ -224,22 +224,27 @@ class entr_Google {
                     extraPairs.push(pair);
                 }
             }
-        } else {
-            for (const meaning of meanings) {
-                const pos = meaning.pos ? `<span class='pos eng_pos'>${meaning.pos}</span>` : '';
-                const def = `<span class='eng_tran'>${this.highlightWord(meaning.definition, expression)}</span>`;
-                let html = `${pos}${def}`;
+        } else if (meanings.length > 0) {
+            const primary = meanings[0];
+            const pos = primary.pos ? `<span class='pos eng_pos'>${primary.pos}</span>` : '';
+            const def = `<span class='eng_tran'>${this.highlightWord(primary.definition, expression)}</span>`;
+            let html = `${pos}${def}`;
 
-                const validExamples = apiByMeaning.get(meaning) || [];
-                if (validExamples.length > 0) {
-                    html += '<ul class="sents">';
-                    for (const [ex, trEx] of validExamples) {
-                        const trHtml = trEx ? `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>` : '';
-                        html += `<li class='sent'><div class='eng_sent'>${this.highlightWord(ex, expression)}</div>${trHtml}</li>`;
-                    }
-                    html += '</ul>';
+            const validExamples = apiByMeaning.get(primary) || [];
+            if (validExamples.length > 0) {
+                html += '<ul class="sents">';
+                for (const [ex, trEx] of validExamples) {
+                    const trHtml = trEx ? `<div class='tr_sent'>${this.highlightTurkish(trEx, trTerms)}</div>` : '';
+                    html += `<li class='sent'><div class='eng_sent'>${this.highlightWord(ex, expression)}</div>${trHtml}</li>`;
                 }
-                definitions.push(html);
+                html += '</ul>';
+            }
+            definitions.push(html);
+
+            for (const meaning of meanings.slice(1)) {
+                for (const pair of (apiByMeaning.get(meaning) || [])) {
+                    extraPairs.push(pair);
+                }
             }
         }
 
