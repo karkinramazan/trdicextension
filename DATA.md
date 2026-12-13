@@ -20,6 +20,9 @@ Her dosya küçük harfli anahtarlardan oluşur:
 4. `tools/merge.py`: `work/backup/` yedeği alarak `src/bg/data/entr/*.json` içine birleştirir ve `tools/check_schema.py` ile doğrular.
 5. `tools/repair_defs.py`: Dengesiz parantezli tanımları deterministik olarak birleştirir.
 
+## Elle Eklenen Örnekler
+- `work/manual_examples.jsonl`: Tek tek yazılıp kontrol edilen EN-TR çiftleri; şema doğrulamasıyla şardlara uygulanır.
+
 ## Veri Kaynakları ve Atıflar
 - FreeDict EN-TR, açık kaynak EN-TR sözlük verileri ve Oxford 3000 kelime listesi
 - OPUS Tatoeba EN-TR paralel derlemi (CC BY 2.0 FR atfı ile)
