@@ -46,7 +46,11 @@ def validate_pair(word: str, en: str, tr: str, existing_ens: list[str], blocklis
     low_e = e.lower()
     low_t = t.lower()
     for bad in blocklist:
-        if bad in low_e or bad in low_t:
+        # Match at a word boundary so innocent words containing a blocked
+        # substring (e.g. "grape"/"scrape" containing "rape") are not rejected,
+        # while derivatives starting with the blocked stem (e.g. "fucking") are.
+        pat = rf"\b{re.escape(bad)}"
+        if re.search(pat, low_e) or re.search(pat, low_t):
             return False, "blocklist"
 
     for prev in existing_ens:
