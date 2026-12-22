@@ -53,10 +53,7 @@
                 "fg/css/frame.css",
                 "fg/js/frame.js",
                 "fg/js/frame_style.js",
-                "fg/img/play.png",
-                "fg/img/load.gif",
-                "fg/img/fail.png",
-                "fg/img/good.png"
+                "fg/img/play.png"
             ],
             "matches": ["*://*/*", "file://*/*"]
         }
